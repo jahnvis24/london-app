@@ -562,8 +562,10 @@ const styles = `
   .nav-tab-label { font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size: 11px; font-weight: 700; letter-spacing: 0.11em; color: rgba(58,11,20,.35); text-transform: uppercase; transition: color 0.2s; }
   .nav-tab.active .nav-tab-label { color: #3A0B14; }
   .nav-tab-dot { display: none; }
-  .capture-fab { position: fixed; z-index: 110; bottom: calc(98px + env(safe-area-inset-bottom)); right: max(20px, calc(50% - 210px + 20px)); width: 56px; height: 56px; border-radius: 50%; border: none; background: #3A0B14; color: #BAD2E8; display: flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: 0 8px 22px rgba(217,65,43,.4); transition: transform 0.34s cubic-bezier(.3,1.3,.4,1); font: 200 30px 'Instrument Serif', Georgia, serif; }
+  .capture-fab { position: fixed; z-index: 110; bottom: calc(98px + env(safe-area-inset-bottom)); right: max(20px, calc(50% - 210px + 20px)); width: 56px; height: 56px; border-radius: 50%; border: none; background: #3A0B14; color: #BAD2E8; display: flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: 0 8px 22px rgba(58,11,20,.32); transition: transform 0.34s cubic-bezier(.3,1.3,.4,1), opacity 0.2s; font: 200 30px 'Instrument Serif', Georgia, serif; }
   .capture-fab:active { transform: scale(0.92); }
+  .capture-fab.tucked { transform: translateY(140px); opacity: 0; pointer-events: none; }
+  @media (prefers-reduced-motion: reduce) { .capture-fab { transition: opacity 0.2s; } .capture-fab.tucked { transform: none; } }
 
   .section-pad { padding: 1.5rem; }
   .section-title { font-family: 'Instrument Serif', Georgia, serif; font-size: 40px; font-weight: 400; line-height: 1; letter-spacing: -0.015em; color: #3A0B14; margin-bottom: 0.25rem; }
@@ -1548,7 +1550,6 @@ function ResultScreen({ planId, planSource, result, times, ans, onRestart, onNew
             {onShare && <button onClick={() => onShare({ kind: "plan", title: result.title || "Curated plan", payload: { plan: result, times } })} style={{ padding: 14, border: "1px solid #7A1E33", background: "none", color: "#7A1E33", textAlign: "center", fontSize: 13.5, fontWeight: 600, cursor: "pointer" }}>Share with friends</button>}
           </div>
           <div style={{ padding: "9px 22px 0" }}>
-            <button style={{ width: "100%", padding: 14, border: "1px solid rgba(58,11,20,.16)", background: "none", textAlign: "center", fontSize: 13.5, fontWeight: 600, cursor: "pointer", marginBottom: 9 }}>Swap a stop</button>
             {onRate && <button onClick={onRate} style={{ width: "100%", padding: 14, background: "none", border: "none", textAlign: "center", fontSize: 13, fontWeight: 600, color: "rgba(58,11,20,.5)", textDecoration: "underline", cursor: "pointer" }}>Rate this night</button>}
             <button type="button" onClick={() => setFeedbackOpen(true)} style={{ width: "100%", padding: 14, marginTop: 4, border: "1px dashed rgba(58,11,20,.3)", borderRadius: 10, background: "none", textAlign: "center", fontSize: 13.5, fontWeight: 600, color: "#3A0B14", cursor: "pointer", fontFamily: "inherit" }}>Feedback on this plan</button>
             {feedbackOpen && <FeedbackSheet screen="plan" planId={planId} result={result} onClose={() => setFeedbackOpen(false)} />}
@@ -2077,7 +2078,7 @@ function DiscoverScreen({ preferences, dbVenues: allVenues, onStart, onOpenSpot,
       <div style={{ padding: "0 22px", fontSize: 11, fontWeight: 700, letterSpacing: "0.16em", textTransform: "uppercase", color: "rgba(58,11,20,.5)" }}>Area</div>
       <div role="group" aria-label="Area" style={{ display: "flex", gap: 8, padding: "10px 22px 14px", overflowX: "auto", scrollbarWidth: "none" }}>
         {["All", ...Object.keys(AREA_GROUPS)].map(a => (
-          <button key={a} type="button" aria-pressed={area === a} onClick={() => setArea(a)} style={{ flex: "none", minHeight: 40, padding: "0 16px", borderRadius: 20, border: `1.5px solid ${area === a ? "#3A0B14" : "rgba(58,11,20,.22)"}`, background: area === a ? "#3A0B14" : "transparent", color: area === a ? "#BAD2E8" : "#3A0B14", fontFamily: "inherit", fontSize: 14, fontWeight: 600, cursor: "pointer", whiteSpace: "nowrap" }}>{a}</button>
+          <button key={a} type="button" aria-pressed={area === a} onClick={() => setArea(a)} style={{ flex: "none", minHeight: 40, padding: "0 16px", borderRadius: 20, border: `1.5px solid ${area === a ? "#3A0B14" : "rgba(58,11,20,.22)"}`, background: area === a ? "#3A0B14" : "transparent", color: area === a ? "#BAD2E8" : "#3A0B14", fontFamily: "inherit", fontSize: 14, fontWeight: 600, cursor: "pointer", whiteSpace: "nowrap" }}>{a === "All" ? "All London" : a}</button>
         ))}
       </div>
 
@@ -7185,6 +7186,20 @@ export default function App() {
   const [toast, setToast] = useState({ msg: "", show: false });
   const [ratingPlan, setRatingPlan] = useState(null);
   const [dbVenues, setDbVenues] = useState([]);
+  // The + button tucks away while scrolling down (so it doesn't cover content)
+  // and comes back on any scroll up or near the top.
+  const [fabTucked, setFabTucked] = useState(false);
+  useEffect(() => {
+    let last = window.scrollY;
+    const onScroll = () => {
+      const y = window.scrollY;
+      if (y < 80 || y < last - 6) setFabTucked(false);
+      else if (y > last + 6) setFabTucked(true);
+      last = y;
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
   const [adminBadge, setAdminBadge] = useState(0);
   const [preferences, setPreferences] = useState(() => {
     try { return JSON.parse(localStorage.getItem("cl_prefs") || "[]"); } catch { return []; }
@@ -7790,7 +7805,7 @@ export default function App() {
         {activeTab === "me" && <MeScreen user={user} preferences={preferences} setPreferences={setPreferences} isAdmin={isAdmin} onBadgeUpdate={setAdminBadge} adminBadge={adminBadge} onStartTour={() => setTourStep(0)} onRetakeQuiz={async () => { try { localStorage.removeItem("cl_onboarded_" + user.id); } catch {} try { await supabase.auth.updateUser({ data: { onboarded: false } }); } catch {} setOnboardDone(false); setActiveTab("saved"); window.scrollTo(0, 0); }} onStartImportTour={() => { setTourStep(-1); setActiveTab("saved"); setImportSignal(n => n + 1); }} />}
 
         {!showQuiz && !showResult && !showViewingPlan && (
-          <button className="capture-fab" data-tour="save-fab" aria-label="Save a place"
+          <button className={`capture-fab${fabTucked ? " tucked" : ""}`} data-tour="save-fab" aria-label="Save a place"
             onClick={() => { setActiveTab("saved"); setQuizStep(-1); setViewingPlan(null); setCaptureSignal(n => n + 1); }}>
             +
           </button>
