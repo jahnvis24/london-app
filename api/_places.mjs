@@ -15,13 +15,19 @@ export async function fetchFirstPlacePhoto(placeId, apiKey, width = 1200) {
   return { buffer: Buffer.from(await media.arrayBuffer()), contentType };
 }
 
-// Names of up to `limit` photos for a place, in Google's order.
+// Up to `limit` photo resource names for a place, in Google's order, plus the
+// place's name and type (so a photo check knows what it should be looking at).
 export async function listPlacePhotoNames(placeId, apiKey, limit = 5) {
   const details = await fetch(`https://places.googleapis.com/v1/places/${encodeURIComponent(placeId)}`, {
-    headers: { 'X-Goog-Api-Key': apiKey, 'X-Goog-FieldMask': 'photos' },
+    headers: { 'X-Goog-Api-Key': apiKey, 'X-Goog-FieldMask': 'photos,displayName,primaryTypeDisplayName' },
   });
   if (!details.ok) throw new Error(`places details ${details.status}`);
-  return ((await details.json()).photos || []).slice(0, limit).map(p => p.name);
+  const d = await details.json();
+  return {
+    names: (d.photos || []).slice(0, limit).map(p => p.name),
+    name: d.displayName?.text || null,
+    type: d.primaryTypeDisplayName?.text || null,
+  };
 }
 
 // One photo by its resource name, as { buffer, contentType }.

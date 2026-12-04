@@ -58,21 +58,33 @@ export async function photoShowsPlace(anthropic, v, image) {
   }
 }
 
-// First of the place's Google photos (up to 5) that passes the same check, stored
-// in Blob. Returns its URL, or null if none pass or Google has none.
-async function findGoodGooglePhoto(anthropic, v) {
+// Walk the place's first `limit` Google photos and return the first one that
+// passes the check, as { buffer, contentType, index }.
+//  - mode 'strict' (daily job): null if none pass or the check can't run.
+//  - mode 'save' (saving a place): if the check can't run (no credit, API down),
+//    fall back to Google's first photo, i.e. the old behaviour, so saving never breaks.
+export async function pickGooglePhoto(anthropic, placeId, { venue = {}, limit = 5, mode = 'strict' } = {}) {
   const key = process.env.GOOGLE_PLACES_KEY;
-  const names = await listPlacePhotoNames(v.google_place_id, key, 5);
+  const { names, name, type } = await listPlacePhotoNames(placeId, key, limit);
+  const v = { id: placeId, name: venue.name || name || 'this place', category: venue.category || type || 'place' };
+  let first = null;
   for (let i = 0; i < names.length; i++) {
     const photo = await fetchPlacePhoto(names[i], key, 1200);
-    const image = { type: 'base64', media_type: photo.contentType, data: photo.buffer.toString('base64') };
-    if (await photoShowsPlace(anthropic, v, image) !== true) continue;
-    const blob = await put(`venues/${v.google_place_id}-g${i}-1200.jpg`, photo.buffer, {
-      access: 'public', contentType: photo.contentType, allowOverwrite: true,
-    });
-    return blob.url;
+    if (i === 0) first = { ...photo, index: 0 };
+    const verdict = await photoShowsPlace(anthropic, v, { type: 'base64', media_type: photo.contentType, data: photo.buffer.toString('base64') });
+    if (verdict === true) return { ...photo, index: i };
+    if (verdict === null && mode === 'save') return first;
   }
   return null;
+}
+
+async function findGoodGooglePhoto(anthropic, v) {
+  const pick = await pickGooglePhoto(anthropic, v.google_place_id, { venue: v });
+  if (!pick) return null;
+  const blob = await put(`venues/${v.google_place_id}-g${pick.index}-1200.jpg`, pick.buffer, {
+    access: 'public', contentType: pick.contentType, allowOverwrite: true,
+  });
+  return blob.url;
 }
 
 // Swap a bad photo on every copy of this place that still uses it. If no Google

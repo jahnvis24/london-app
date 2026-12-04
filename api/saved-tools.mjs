@@ -1,6 +1,8 @@
 import { put } from '@vercel/blob';
 import { requireUser, applyCors } from './_auth.mjs';
+import Anthropic from '@anthropic-ai/sdk';
 import { fetchFirstPlacePhoto } from './_places.mjs';
+import { pickGooglePhoto } from './_cleanup.mjs';
 
 const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
 
@@ -68,8 +70,17 @@ async function handleImage(req, res) {
     buffer = Buffer.from(await r.arrayBuffer());
   } else if (place_id) {
     if (!apiKey) throw new Error('Google Places key not configured');
-    const photo = await fetchFirstPlacePhoto(place_id, apiKey, 1200);
-    if (!photo) return res.status(200).json({ found: false, message: 'No Google photo available' });
+    // Google's first photo can be wrong (a celebrity, a sign, another shop), so check
+    // up to 3 and use the first that shows the place. If the check can't run, this
+    // falls back to the first photo; if none pass, the app uses the screenshot/cover.
+    let photo = null;
+    if (process.env.ANTHROPIC_API_KEY) {
+      try { photo = await pickGooglePhoto(new Anthropic(), rawPlaceId, { limit: 3, mode: 'save' }); }
+      catch (e) { console.error('[image] pick', e.message); }
+    } else {
+      photo = await fetchFirstPlacePhoto(place_id, apiKey, 1200);
+    }
+    if (!photo) return res.status(200).json({ found: false, message: 'No suitable Google photo' });
     buffer = photo.buffer;
     contentType = photo.contentType;
   } else {
