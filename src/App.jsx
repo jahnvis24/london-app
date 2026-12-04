@@ -1935,6 +1935,209 @@ const venueInArea = (v, area) => {
   return !!zone && AREA_GROUPS[area].includes(zone);
 };
 
+// ── Guides (spec: docs/guides.md, migrations/2026-12-04_guides.sql) ─────────
+// Curated, themed lists of catalogue places, added by hand in Supabase. Shown as a
+// row of tinted cards on Discover; each opens a guide page where places can be saved
+// one by one or all at once (into a list named after the guide).
+const GUIDE_TINTS = ["#F6DDE2", "#DCEFE6", "#E6E0F5", "#F4F0D9"];
+const guideCover = (g) => g.cover_photo_url || g.places.find(p => p.v.photo_url)?.v.photo_url || null;
+const guideInArea = (g, area) => area === "All" || !g.zone || g.zone === area || (AREA_GROUPS[area] || []).includes(g.zone);
+const PRICE_SIGNS = { PRICE_LEVEL_INEXPENSIVE: "£", PRICE_LEVEL_MODERATE: "££", PRICE_LEVEL_EXPENSIVE: "£££", PRICE_LEVEL_VERY_EXPENSIVE: "££££" };
+const shortArea = (a) => String(a || "").split(/[/,(·–-]/)[0].trim();
+const capWord = (s) => s ? String(s).charAt(0).toUpperCase() + String(s).slice(1) : "";
+
+// Published guides with their places (catalogue rows), in order. Resolves to [] if
+// the tables don't exist yet, so the row simply stays hidden.
+async function loadGuides() {
+  const { data, error } = await supabase.from("guides")
+    .select("id, slug, title, subtitle, curator, credit, emoji, tint, cover_photo_url, zone, sort, created_at, guide_places(experience_id, position, note)")
+    .eq("published", true).order("sort").order("created_at", { ascending: false });
+  if (error || !data?.length) return [];
+  const ids = [...new Set(data.flatMap(g => (g.guide_places || []).map(p => p.experience_id)))];
+  const venues = new Map();
+  for (let i = 0; i < ids.length; i += 200) {
+    const { data: rows } = await supabase.from("experiences_public").select("*").in("id", ids.slice(i, i + 200));
+    (rows || []).forEach(r => venues.set(r.id, r));
+  }
+  return data.map((g, i) => ({
+    ...g,
+    tint: g.tint || GUIDE_TINTS[i % GUIDE_TINTS.length],
+    places: (g.guide_places || []).slice().sort((a, b) => a.position - b.position)
+      .map(p => ({ v: venues.get(p.experience_id), note: p.note })).filter(p => p.v),
+  })).filter(g => g.places.length >= 3);
+}
+
+function GuideCard({ g, onOpen }) {
+  const cover = guideCover(g);
+  return (
+    <button type="button" onClick={onOpen} aria-label={`${g.title}, guide by ${g.curator}, ${g.places.length} places`}
+      style={{ flex: "none", width: 280, height: 380, borderRadius: 22, background: g.tint, padding: 20, border: "none", textAlign: "left", cursor: "pointer", display: "flex", flexDirection: "column", scrollSnapAlign: "start", fontFamily: "inherit", color: "#3A0B14" }}>
+      <div style={{ display: "flex", alignItems: "flex-start", gap: 10 }}>
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <div style={{ fontSize: 24, fontWeight: 600, lineHeight: 1.15, letterSpacing: "-0.01em", display: "-webkit-box", WebkitLineClamp: 3, WebkitBoxOrient: "vertical", overflow: "hidden" }}>{g.title}</div>
+          <div style={{ fontSize: 14, color: "rgba(58,11,20,.6)", marginTop: 8 }}>by {g.curator} · {g.places.length} places</div>
+        </div>
+        {g.emoji && <span aria-hidden="true" style={{ flex: "none", width: 44, height: 44, borderRadius: 22, background: "#fff", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 22 }}>{g.emoji}</span>}
+      </div>
+      <div style={{ flex: 1, minHeight: 0, marginTop: 16, borderRadius: 16, overflow: "hidden", background: "rgba(58,11,20,.08)" }}>
+        {cover && <img src={cover} alt="" loading="lazy" decoding="async" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />}
+      </div>
+    </button>
+  );
+}
+
+function GuideMap({ places }) {
+  const ref = useRef(null);
+  const [ready, setReady] = useState(!!window.L);
+  useEffect(() => {
+    loadCdnCss("leaflet-css");
+    if (!window.L) loadCdnScript("leaflet-js").then(() => setReady(true)).catch(() => {});
+  }, []);
+  useEffect(() => {
+    if (!ready || !ref.current) return;
+    const L = window.L;
+    const pts = places.filter(p => p.v.lat && p.v.lng);
+    const map = L.map(ref.current, { zoomControl: false, attributionControl: true });
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { attribution: "© OpenStreetMap contributors", maxZoom: 19 }).addTo(map);
+    pts.forEach((p) => {
+      const n = places.indexOf(p) + 1;
+      L.marker([parseFloat(p.v.lat), parseFloat(p.v.lng)], { icon: L.divIcon({ className: "", iconSize: [28, 28], iconAnchor: [14, 14],
+        html: `<div style="width:28px;height:28px;border-radius:14px;background:#3A0B14;color:#BAD2E8;font:700 13px DM Sans,system-ui;display:flex;align-items:center;justify-content:center;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.3)">${n}</div>` }) }).addTo(map);
+    });
+    if (pts.length) map.fitBounds(pts.map(p => [parseFloat(p.v.lat), parseFloat(p.v.lng)]), { padding: [30, 30], maxZoom: 15 });
+    else map.setView([51.507, -0.128], 12);
+    return () => map.remove();
+  }, [ready, places]);
+  return <div ref={ref} role="img" aria-label="Map of the places in this guide" style={{ height: 280, borderRadius: 16, overflow: "hidden", margin: "0 22px 18px", background: "#F1EDE4" }} />;
+}
+
+function GuideScreen({ g, onClose, onSave, onUnsave, onOpenSpot }) {
+  const swipeRef = useSwipeRight(onClose);
+  const [saved, setSaved] = useState(new Map()); // feedKey -> the user's row id (null if unknown)
+  const [busy, setBusy] = useState(false);
+  const [showMap, setShowMap] = useState(false);
+  const [toast, setToast] = useState(null); // { msg, undo? }
+  const toastTimer = useRef(null);
+  const flash = (t) => { clearTimeout(toastTimer.current); setToast(t); toastTimer.current = setTimeout(() => setToast(null), t.undo ? 5000 : 2400); };
+  const cover = guideCover(g);
+  const n = g.places.length;
+
+  useEffect(() => {
+    let alive = true;
+    (async () => {
+      const uid = (await supabase.auth.getUser()).data?.user?.id;
+      if (!uid) return;
+      const { data } = await supabase.from("experiences").select("id, name, google_place_id").eq("user_id", uid);
+      if (alive && data) setSaved(new Map(data.map(r => [feedKey(r), r.id])));
+    })();
+    return () => { alive = false; clearTimeout(toastTimer.current); };
+  }, []);
+
+  const isSaved = (v) => saved.has(feedKey(v));
+  const unsavedPlaces = g.places.filter(p => !isSaved(p.v));
+
+  async function saveOne(v, i, method) {
+    const id = await onSave(v, { surface: "guide", position: i, method }, { folder: g.title });
+    setSaved(prev => new Map(prev).set(feedKey(v), id || null));
+    return id;
+  }
+  async function toggle(p, i) {
+    if (isSaved(p.v)) {
+      const id = saved.get(feedKey(p.v));
+      if (!id) return;
+      await onUnsave(id);
+      setSaved(prev => { const m = new Map(prev); m.delete(feedKey(p.v)); return m; });
+    } else {
+      await saveOne(p.v, i, "guide_heart");
+      mp("guide_place_saved", { guide_id: g.id, experience_id: p.v.id });
+    }
+  }
+  async function saveAll() {
+    if (busy || !unsavedPlaces.length) return;
+    setBusy(true);
+    const ids = [];
+    try {
+      for (const p of unsavedPlaces) { const id = await saveOne(p.v, g.places.indexOf(p), "guide_save_all"); if (id) ids.push(id); }
+      mp("guide_save_all", { guide_id: g.id, places_saved: ids.length });
+      flash({ msg: `Saved ${ids.length} place${ids.length === 1 ? "" : "s"} to "${g.title}"`, undo: ids.length ? async () => {
+        await Promise.all(ids.map(id => onUnsave(id)));
+        setSaved(prev => { const m = new Map(prev); for (const [k, v] of m) if (ids.includes(v)) m.delete(k); return m; });
+        flash({ msg: "Undone" });
+      } : null });
+    } catch { flash({ msg: "Couldn't save. Try again" }); }
+    setBusy(false);
+  }
+  async function share() {
+    const base = (import.meta.env.VITE_API_BASE || window.location.origin).replace(/\/$/, "");
+    const url = `${base}/?guide=${encodeURIComponent(g.slug || g.id)}`;
+    try { if (navigator.share) { await navigator.share({ title: g.title, text: `${g.title}: ${n} London places, on Curated`, url }); return; } } catch { return; }
+    try { await navigator.clipboard.writeText(url); flash({ msg: "Link copied" }); } catch { flash({ msg: url }); }
+  }
+
+  const allSaved = !unsavedPlaces.length;
+  const roundBtn = { position: "absolute", top: "calc(14px + env(safe-area-inset-top))", width: 44, height: 44, borderRadius: 22, border: "none", background: "rgba(250,247,242,.9)", color: "#3A0B14", display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", fontSize: 20 };
+  return (
+    <div ref={swipeRef} role="dialog" aria-modal="true" aria-label={g.title} style={{ position: "fixed", inset: 0, zIndex: 1150, background: "#FAF7F2", overflowY: "auto", overscrollBehavior: "contain", animation: "screenIn .32s cubic-bezier(.2,.9,.3,1)" }}>
+      <div style={{ position: "relative", height: 300, background: g.tint }}>
+        {cover && <img src={cover} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />}
+        <div style={{ position: "absolute", inset: 0, background: "linear-gradient(rgba(20,4,8,.25), rgba(20,4,8,0) 35%, rgba(20,4,8,.78))" }} />
+        <button type="button" onClick={onClose} aria-label="Back" style={{ ...roundBtn, left: 16 }}>←</button>
+        <button type="button" onClick={share} aria-label="Share this guide" style={{ ...roundBtn, right: 16 }}><LineIcon name="link" size={18} color="#3A0B14" /></button>
+        <div style={{ position: "absolute", left: 22, right: 22, bottom: 18, color: "#FAF7F2" }}>
+          <div style={{ fontFamily: "'Instrument Serif', Georgia, serif", fontSize: 34, lineHeight: 1.05 }}>{g.title}</div>
+          <div style={{ fontSize: 13, marginTop: 8, opacity: 0.85 }}>by {g.curator} · {n} places</div>
+          {g.credit && <div style={{ fontSize: 12, marginTop: 4, opacity: 0.7 }}>{g.credit}</div>}
+        </div>
+      </div>
+
+      {g.subtitle && <p style={{ margin: "18px 22px 0", fontSize: 15, lineHeight: 1.5, color: "rgba(58,11,20,.75)" }}>{g.subtitle}</p>}
+
+      <div style={{ padding: "18px 22px 10px" }}>
+        <button type="button" onClick={saveAll} disabled={busy || allSaved}
+          style={{ width: "100%", minHeight: 48, borderRadius: 12, border: "none", background: allSaved ? "#F1EDE4" : "#3A0B14", color: allSaved ? "#3A0B14" : "#BAD2E8", fontFamily: "inherit", fontSize: 15, fontWeight: 700, cursor: allSaved ? "default" : "pointer", opacity: busy ? 0.6 : 1 }}>
+          {busy ? "Saving…" : allSaved ? "✓ All saved" : unsavedPlaces.length === n ? `Save all ${n} places` : `Save the other ${unsavedPlaces.length}`}
+        </button>
+        <button type="button" onClick={() => setShowMap(s => !s)} style={{ display: "block", margin: "12px auto 0", minHeight: 44, padding: "0 12px", border: "none", background: "none", color: "#7A1E33", fontFamily: "inherit", fontSize: 14, fontWeight: 700, textDecoration: "underline", cursor: "pointer" }}>
+          {showMap ? "Hide map" : "View on map"}
+        </button>
+      </div>
+
+      {showMap && <GuideMap places={g.places} />}
+
+      <ol style={{ listStyle: "none", margin: 0, padding: "0 22px 60px" }}>
+        {g.places.map((p, i) => {
+          const v = p.v, on = isSaved(v);
+          const meta = [capWord(v.category), shortArea(v.area), PRICE_SIGNS[v.google_price_level] || null].filter(Boolean).join(" · ");
+          return (
+            <li key={v.id} style={{ display: "flex", alignItems: "center", gap: 12, padding: "12px 0", borderBottom: "1px solid rgba(58,11,20,.08)" }}>
+              <div onClick={() => onOpenSpot(v, i)} style={{ display: "flex", alignItems: "center", gap: 12, flex: 1, minWidth: 0, cursor: "pointer" }}>
+                <div style={{ width: 22, flex: "none", fontSize: 13, fontWeight: 700, color: "#7A1E33", textAlign: "center" }}>{i + 1}</div>
+                <div style={{ width: 72, height: 72, flex: "none", borderRadius: 12, overflow: "hidden", background: "#F1EDE4" }}>
+                  {v.photo_url && <img src={v.photo_url} alt="" loading="lazy" style={{ width: "100%", height: "100%", objectFit: "cover" }} />}
+                </div>
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <div style={{ fontFamily: "'Instrument Serif', Georgia, serif", fontSize: 20, lineHeight: 1.15 }}>{v.name}</div>
+                  {meta && <div style={{ fontSize: 12, color: "rgba(58,11,20,.55)", marginTop: 2 }}>{meta}</div>}
+                  {p.note && <div style={{ fontSize: 13, color: "rgba(58,11,20,.75)", marginTop: 4, lineHeight: 1.35 }}>{p.note}</div>}
+                </div>
+              </div>
+              <button type="button" onClick={() => toggle(p, i)} aria-label={on ? `Remove ${v.name} from saves` : `Save ${v.name}`} aria-pressed={on}
+                style={{ flex: "none", width: 44, height: 44, borderRadius: 22, border: "none", background: on ? "#7A1E33" : "#F1EDE4", color: on ? "#FAF7F2" : "#7A1E33", fontSize: 18, cursor: "pointer" }}>{on ? "♥" : "♡"}</button>
+            </li>
+          );
+        })}
+      </ol>
+
+      {toast && (
+        <div role="status" style={{ position: "fixed", left: 16, right: 16, bottom: "calc(24px + env(safe-area-inset-bottom))", zIndex: 1160, background: "#3A0B14", color: "#FAF7F2", borderRadius: 12, padding: "12px 16px", display: "flex", alignItems: "center", gap: 12, fontSize: 14, boxShadow: "0 8px 24px rgba(20,4,8,.3)" }}>
+          <span style={{ flex: 1 }}>{toast.msg}</span>
+          {toast.undo && <button type="button" onClick={() => { const u = toast.undo; setToast(null); u(); }} style={{ minHeight: 44, padding: "0 8px", border: "none", background: "none", color: "#BAD2E8", fontFamily: "inherit", fontSize: 14, fontWeight: 700, cursor: "pointer" }}>Undo</button>}
+        </div>
+      )}
+    </div>
+  );
+}
+
 function DiscoverScreen({ preferences, dbVenues: allVenues, onStart, onOpenSpot, savedKeys, onSave, onUnsave }) {
   // Remembered per device so the area sticks between visits.
   const [area, setAreaState] = useState(() => { try { const a = localStorage.getItem("cl_discover_area"); return AREA_GROUPS[a] ? a : "All"; } catch { return "All"; } });
@@ -1948,6 +2151,23 @@ function DiscoverScreen({ preferences, dbVenues: allVenues, onStart, onOpenSpot,
   const dbVenues = allVenues.filter(v => !(savedKeys?.size && savedKeys.has(feedKey(v))) && venueInArea(v, area));
   const [chip, setChip] = useState("All");
   const [swipeDeck, setSwipeDeck] = useState(false);
+  const [guides, setGuides] = useState(null); // null while loading
+  const [openGuide, setOpenGuide] = useState(null);
+  useEffect(() => {
+    let alive = true;
+    loadGuides().then(list => {
+      if (!alive) return;
+      setGuides(list);
+      // Shared link: /?guide=<slug> (kept in localStorage across sign-in).
+      let slug = new URLSearchParams(window.location.search).get("guide");
+      try { slug = slug || localStorage.getItem("cl_pending_guide"); localStorage.removeItem("cl_pending_guide"); } catch { /* storage blocked */ }
+      const g = slug && list.find(x => x.slug === slug || x.id === slug);
+      if (g) { setOpenGuide(g); mp("guide_opened", { guide_id: g.id, position: -1, source: "link" }); }
+      if (new URLSearchParams(window.location.search).has("guide")) window.history.replaceState({}, "", window.location.pathname);
+    });
+    return () => { alive = false; };
+  }, []);
+  const shownGuides = (guides || []).filter(g => guideInArea(g, area));
   const mpSeen = useRef(new Set());
   const mpSurfaceOnce = (surface, count) => { if (!count || mpSeen.current.has(surface)) return; mpSeen.current.add(surface); mp("discover_impression", { discover_surface: surface, deck_card_count_viewed: count, algorithm_variant: "taste_v1" }); };
   const openSpot = (v, surface, position) => {
@@ -2042,6 +2262,20 @@ function DiscoverScreen({ preferences, dbVenues: allVenues, onStart, onOpenSpot,
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => { if (swipeDeck) mpSurfaceOnce("swipe_deck", 30); }, [swipeDeck]);
 
+  const guidesRow = guides === null ? (
+    <div aria-hidden="true" style={{ display: "flex", gap: 12, padding: "0 22px 32px", overflow: "hidden" }}>
+      {[0, 1].map(k => <div key={k} style={{ flex: "none", width: 280, height: 380, borderRadius: 22, background: "#F1EDE4" }} />)}
+    </div>
+  ) : shownGuides.length ? (
+    <div>
+      <div style={{ padding: "0 22px 12px", fontFamily: "'Instrument Serif', Georgia, serif", fontSize: 26, lineHeight: 1.1 }}>Guides</div>
+      <div style={{ display: "flex", gap: 12, padding: "0 22px 32px", overflowX: "auto", scrollbarWidth: "none", scrollSnapType: "x mandatory", scrollPaddingInline: 22 }}>
+        {shownGuides.map((g, i) => <GuideCard key={g.id} g={g} onOpen={() => { setOpenGuide(g); mp("guide_opened", { guide_id: g.id, position: i }); }} />)}
+        <div aria-hidden="true" style={{ flex: "none", width: 10 }} />
+      </div>
+    </div>
+  ) : null;
+
   return (
     <div style={{ animation: "screenIn .32s cubic-bezier(.2,.9,.3,1)", paddingBottom: 40 }}>
       <div style={{ padding: "0 22px 20px", display: "flex", alignItems: "flex-start", justifyContent: "space-between" }}>
@@ -2068,6 +2302,11 @@ function DiscoverScreen({ preferences, dbVenues: allVenues, onStart, onOpenSpot,
           onUnsave={onUnsave}
           onOpenSpot={(v) => openSpot(v, "swipe_deck", 0)}
         />
+      )}
+
+      {openGuide && (
+        <GuideScreen g={openGuide} onClose={() => setOpenGuide(null)} onSave={onSave} onUnsave={onUnsave}
+          onOpenSpot={(v, i) => openSpot(v, "guide", i)} />
       )}
 
       <div data-tour="discover-swipe" onClick={() => setSwipeDeck(true)} style={{ margin: "0 22px 18px", padding: "16px 18px", background: "#FFFBF5", color: "#3A0B14", border: "1.5px solid #3A0B14", cursor: "pointer", borderRadius: 14, display: "flex", alignItems: "center", gap: 14 }}>
@@ -2100,8 +2339,9 @@ function DiscoverScreen({ preferences, dbVenues: allVenues, onStart, onOpenSpot,
         </div>
       )}
 
-      {rows.map((row, ri) => (
-        <div key={row.key} data-tour={ri === 0 ? "discover-rows" : undefined}>
+      {rows.map((row, ri) => (<Fragment key={row.key}>
+        {ri === 1 && guidesRow}
+        <div data-tour={ri === 0 ? "discover-rows" : undefined}>
           <div style={{ padding: "0 22px 12px", display: "flex", alignItems: "flex-end", justifyContent: "space-between" }}>
             <div>
               <div style={{ fontFamily: "'Instrument Serif', Georgia, serif", fontSize: 26, lineHeight: 1.1 }}>{row.title}</div>
@@ -2118,7 +2358,8 @@ function DiscoverScreen({ preferences, dbVenues: allVenues, onStart, onOpenSpot,
             <div aria-hidden="true" style={{ flex: "none", width: 10 }} />
           </div>
         </div>
-      ))}
+      </Fragment>))}
+      {rows.length < 2 && guidesRow}
 
       <div style={{ padding: "0 22px" }}>
         <div style={{ fontFamily: "'Instrument Serif', Georgia, serif", fontSize: 26, marginBottom: 12 }}>Explore by category</div>
@@ -7102,9 +7343,9 @@ export default function App() {
     supabase.from("experiences").select("name,google_place_id").eq("user_id", user.id)
       .then(({ data }) => { if (data) setSavedKeys(new Set(data.map(feedKey))); });
   }, [user?.id, activeTab]);
-  async function saveDiscoverSpot(v, ctx) {
+  async function saveDiscoverSpot(v, ctx, extra) {
     if (!user?.id || !v) return;
-    const row = { user_id: user.id, name: v.name, address: v.address, area: v.area, zone: v.zone, category: v.category, price: v.price, vibe_tags: v.vibe_tags || [], comment: v.comment, lat: v.lat, lng: v.lng, google_place_id: v.google_place_id, google_rating: v.google_rating, photo_url: v.photo_url, website: v.website, source_type: "discover", status: autoStatus(v.google_place_id) };
+    const row = { user_id: user.id, name: v.name, address: v.address, area: v.area, zone: v.zone, category: v.category, price: v.price, vibe_tags: v.vibe_tags || [], comment: v.comment, lat: v.lat, lng: v.lng, google_place_id: v.google_place_id, google_rating: v.google_rating, photo_url: v.photo_url, website: v.website, source_type: "discover", status: autoStatus(v.google_place_id), ...(extra || {}) };
     const { data: inserted, error } = await supabase.from("experiences").insert(row).select("id").single();
     if (!error || error.code === "23505") { haptic(12); if (!error) { mpPlaceSaved(user, { save_method: "tap_save", place_category: v.category, area: v.area }); const c = ctx || { ...mpDiscoverCtx, method: "open_details_then_save" }; mp("discover_save_conversion", { discover_surface: c.surface || "unknown", save_type: saveType(v.category), position_in_surface: c.position, save_method: c.method || "tap_save" }); } setSavedKeys(prev => new Set(prev).add(feedKey(v))); }
     else showToast("Couldn't save that — try again");
@@ -7616,11 +7857,11 @@ export default function App() {
   // handlers below can still run once the user is signed in.
   useEffect(() => {
     const p = new URLSearchParams(window.location.search);
-    for (const k of ["invite", "blist", "plan"]) {
+    for (const k of ["invite", "blist", "plan", "guide"]) {
       const v = p.get(k);
       if (v) {
         try { localStorage.setItem("cl_pending_" + k, v); } catch (e) {}
-        if (k !== "plan") mp("invite_link_opened", { share_channel: "web_link", invite_origin: k === "invite" ? "friend_invite" : "bucket_list" });
+        if (k !== "plan" && k !== "guide") mp("invite_link_opened", { share_channel: "web_link", invite_origin: k === "invite" ? "friend_invite" : "bucket_list" });
       }
     }
   }, []);
