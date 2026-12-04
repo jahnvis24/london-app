@@ -255,7 +255,8 @@ export default async function handler(req, res) {
           vibe_tags: venue.vibe_tags || [],
           tiktok_url: video.tiktok_url,
           source: video.source || null,
-          status: 'pending',
+          // Auto-approve Google-matched venues; unmatched ones wait for admin review.
+          status: google?.google_place_id ? 'approved' : 'pending',
           lat: google?.lat || null,
           lng: google?.lng || null,
           postcode: google?.postcode || null,

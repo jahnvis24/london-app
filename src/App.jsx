@@ -165,6 +165,11 @@ function scoreVenue(v, vibes, budget, timeOfDay, extras, groupSize, energy, venu
   return score;
 }
 
+// New saves are approved straight into the shared catalogue (Discover for everyone)
+// when Google matched them to a real place. Anything without a Google match, such as a
+// typed-in private address, still waits in the admin review queue.
+function autoStatus(googlePlaceId) { return googlePlaceId ? "approved" : "pending"; }
+
 function haversineKm(lat1, lng1, lat2, lng2) {
   const R = 6371;
   const dLat = (lat2 - lat1) * Math.PI / 180;
@@ -2336,7 +2341,7 @@ Each object must have this exact structure:
           comment: venue.comment,
           vibe_tags: venue.vibe_tags || [],
           tiktok_url: cleanUrl || null,
-          status: "pending",
+          status: autoStatus(venue.google_place_id),
           lat: venue.lat || null,
           lng: venue.lng || null,
           postcode: venue.postcode || null,
@@ -3929,7 +3934,7 @@ function SavedScreen({ user, onBuildPlan, onShare, onBarCrawl, openSignal, calen
     setDiscoverPairs(scored);
   }, [discoverMode]);
   async function saveMoreLike(v) {
-    const row = { user_id: user.id, name: v.name, address: v.address, area: v.area, zone: v.zone, category: v.category, price: v.price, vibe_tags: v.vibe_tags || [], comment: v.comment, lat: v.lat, lng: v.lng, google_place_id: v.google_place_id, google_rating: v.google_rating, photo_url: v.photo_url, source_type: "discover", status: "pending" };
+    const row = { user_id: user.id, name: v.name, address: v.address, area: v.area, zone: v.zone, category: v.category, price: v.price, vibe_tags: v.vibe_tags || [], comment: v.comment, lat: v.lat, lng: v.lng, google_place_id: v.google_place_id, google_rating: v.google_rating, photo_url: v.photo_url, source_type: "discover", status: autoStatus(v.google_place_id) };
     const { data, error } = await supabase.from("experiences").insert(row).select("id").single();
     if (error) return null;
     mpPlaceSaved(user, { save_method: "tap_save", place_category: v.category, area: v.area });
@@ -4509,7 +4514,7 @@ If multiple distinct venues are present, return a JSON array of such objects.`;
           website: d.website, opening_hours: d.opening_hours,
           tiktok_url: d.tiktok_url || (d.source_type === "tiktok" ? d.source_url : null),
           source_url: d.source_url, source_type: d.source_type,
-          photo_url, folder, note, status: "pending",
+          photo_url, folder, note, status: autoStatus(d.google_place_id),
         };
         const { data: inserted, error: insertErr } = await supabase.from("experiences").insert(row).select();
         if (insertErr) throw new Error("Save failed: " + insertErr.message);
@@ -4553,7 +4558,7 @@ If multiple distinct venues are present, return a JSON array of such objects.`;
         comment: d.comment, vibe_tags: d.vibe_tags || [], lat: d.lat, lng: d.lng, postcode: d.postcode,
         google_place_id: d.google_place_id, google_rating: d.google_rating, google_review_count: d.google_review_count, google_price_level: d.google_price_level,
         website: d.website, opening_hours: d.opening_hours, source_url: null, source_type: "manual",
-        photo_url, folder: null, note: mNotes.trim() || null, status: "pending",
+        photo_url, folder: null, note: mNotes.trim() || null, status: autoStatus(d.google_place_id),
       };
       const { data: inserted, error } = await supabase.from("experiences").insert(row).select();
       if (error) throw new Error("Save failed: " + error.message);
@@ -5562,7 +5567,7 @@ function Onboarding({ user, dbVenues, onDone }) {
     mp("taste_game_completed", { taste_profile_score: Math.round(100 * Object.keys(finalChoices).length / Math.max(1, pairs.length)), onboarding_session_duration_sec: Math.round((Date.now() - obStart.current) / 1000), attributed_source: acquisitionSource() });
     if (likedVenues.length) {
       const FOLDER = { restaurant: "Restaurants", cafe: "Cafés", bar: "Bars", nightlife: "Nightlife", market: "Markets", outdoor: "Outdoor", museum: "Museums", gallery: "Galleries", experience: "Experiences", event: "Events" };
-      const rows = likedVenues.map(v => { const { id, user_id, created_at, ...rest } = v; return { ...rest, user_id: user.id, folder: FOLDER[String(v.category || "").toLowerCase()] || "Other", status: "pending", source_type: "quiz" }; });
+      const rows = likedVenues.map(v => { const { id, user_id, created_at, ...rest } = v; return { ...rest, user_id: user.id, folder: FOLDER[String(v.category || "").toLowerCase()] || "Other", status: autoStatus(rest.google_place_id), source_type: "quiz" }; });
       try {
         const { error } = await supabase.from("experiences").insert(rows);
         // Quiz picks are real saves: count them like any other so Mixpanel's save
@@ -6427,7 +6432,7 @@ function FriendProfile({ user, friend, onClose }) {
   async function saveToMine(s, folder) {
     setBusy(true);
     const { id, user_id, created_at, status, folder: _f, ...rest } = s;
-    const { error } = await supabase.from("experiences").insert({ ...rest, user_id: user.id, folder: folder || null, status: "pending" });
+    const { error } = await supabase.from("experiences").insert({ ...rest, user_id: user.id, folder: folder || null, status: autoStatus(rest.google_place_id) });
     if (!error) {
       mpPlaceSaved(user, { save_method: "tap_save", place_category: s.category, area: s.area });
       setSavedIds(prev => new Set(prev).add(s.id));
@@ -6643,7 +6648,7 @@ function FriendFeed({ user, friends, onOpenFriend, onGoTab }) {
     setBusy(true);
     // Your copy starts clean: their note, list and visit date stay theirs.
     const { id, user_id, created_at, status, folder, note, visit_date, ...rest } = s;
-    const { error } = await supabase.from("experiences").insert({ ...rest, user_id: user.id, folder: null, status: "pending" });
+    const { error } = await supabase.from("experiences").insert({ ...rest, user_id: user.id, folder: null, status: autoStatus(rest.google_place_id) });
     if (!error || error.code === "23505") { setMyKeys(prev => new Set(prev).add(feedKey(s))); if (!error) { feedCelebrate(); mpPlaceSaved(user, { save_method: "tap_save", place_category: s.category, area: s.area }); } }
     else alert("Couldn't save it: " + error.message);
     setBusy(false);
@@ -6926,7 +6931,7 @@ function PeopleScreen({ user, onSavePlan, onShareSaved, tourTab }) {
     try {
       if (s.kind === "plan") { onSavePlan(s.payload); mp("plan_edited_saved_or_shared", { plan_id: s.payload?.id, action: "saved" }); setMsg("Saved to My Plans ✓"); }
       else {
-        const spots = (s.payload?.spots || []).map(v => { const { id, user_id, created_at, ...rest } = v; return { ...rest, user_id: user.id, folder: s.payload.name || "Shared with me", status: "pending" }; });
+        const spots = (s.payload?.spots || []).map(v => { const { id, user_id, created_at, ...rest } = v; return { ...rest, user_id: user.id, folder: s.payload.name || "Shared with me", status: autoStatus(rest.google_place_id) }; });
         if (spots.length) { const { error } = await supabase.from("experiences").insert(spots); if (error) throw error; }
         setMsg(`Saved ${spots.length} spot${spots.length !== 1 ? "s" : ""} to "${s.payload.name || "Shared with me"}" ✓`);
       }
@@ -7120,7 +7125,7 @@ export default function App() {
   }, [user?.id, activeTab]);
   async function saveDiscoverSpot(v, ctx) {
     if (!user?.id || !v) return;
-    const row = { user_id: user.id, name: v.name, address: v.address, area: v.area, zone: v.zone, category: v.category, price: v.price, vibe_tags: v.vibe_tags || [], comment: v.comment, lat: v.lat, lng: v.lng, google_place_id: v.google_place_id, google_rating: v.google_rating, photo_url: v.photo_url, website: v.website, source_type: "discover", status: "pending" };
+    const row = { user_id: user.id, name: v.name, address: v.address, area: v.area, zone: v.zone, category: v.category, price: v.price, vibe_tags: v.vibe_tags || [], comment: v.comment, lat: v.lat, lng: v.lng, google_place_id: v.google_place_id, google_rating: v.google_rating, photo_url: v.photo_url, website: v.website, source_type: "discover", status: autoStatus(v.google_place_id) };
     const { data: inserted, error } = await supabase.from("experiences").insert(row).select("id").single();
     if (!error || error.code === "23505") { haptic(12); if (!error) { mpPlaceSaved(user, { save_method: "tap_save", place_category: v.category, area: v.area }); const c = ctx || { ...mpDiscoverCtx, method: "open_details_then_save" }; mp("discover_save_conversion", { discover_surface: c.surface || "unknown", save_type: saveType(v.category), position_in_surface: c.position, save_method: c.method || "tap_save" }); } setSavedKeys(prev => new Set(prev).add(feedKey(v))); }
     else showToast("Couldn't save that — try again");
@@ -7388,7 +7393,16 @@ export default function App() {
         all.push(...res.data);
         if (res.data.length < PAGE) break;
       }
-      if (all.length) { setDbVenues(all); return; }
+      // Several people can save the same place, and approved saves join the catalogue,
+      // so keep one row per place: the one with a photo and the fullest description.
+      const quality = (v) => (v.photo_url ? 2 : 0) + (v.comment ? 1 : 0);
+      const best = new Map();
+      for (const v of all) {
+        const k = feedKey(v);
+        const cur = best.get(k);
+        if (!cur || quality(v) > quality(cur)) best.set(k, v);
+      }
+      if (all.length) { setDbVenues([...best.values()]); return; }
       // Falls back to the table if the security migration hasn't been run yet, so
       // deploying the code before running the SQL doesn't empty out Discover.
       if (error) {
