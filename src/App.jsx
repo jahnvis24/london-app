@@ -2221,6 +2221,7 @@ function DiscoverScreen({ preferences, dbVenues: allVenues, onStart, onOpenSpot,
   const celebVenues = dbVenues.filter(v => v.celebrity_tags && v.celebrity_tags.length > 0 && v.photo_url)
     .sort((a, b) => (parseFloat(b.google_rating) || 0) - (parseFloat(a.google_rating) || 0));
 
+  // Celebrity row removed from Discover (owner, 2026-12-04): celebrity places now live in Guides.
   // Celebrity row: rotates weekly between celebrities with 5+ tagged venues.
   const celebGroups = Object.entries(celebVenues.reduce((m, v) => { const c = v.celebrity_tags[0]; (m[c] = m[c] || []).push(v); return m; }, {})).filter(([, arr]) => arr.length >= 5);
   const week = Math.floor(Date.now() / (7 * 86400000));
@@ -2240,7 +2241,6 @@ function DiscoverScreen({ preferences, dbVenues: allVenues, onStart, onOpenSpot,
     { key: "trending", title: chip === "All" ? (area === "All" ? "Trending this week" : `Trending in ${area}`) : chip, why: area === "All" ? "" : `${area} London only`, items: (filtered.length ? filtered : trending).slice(0, 8) },
     ...prefRows,
     { key: "cheap_eats", title: "Cheap eats", why: "", items: cheapEats },
-    celebRow,
     { key: "new_this_month", title: "New this month", why: "", items: newThisMonth },
   ].filter(r => r && r.items.length >= 3);
   const EXPLORE = [["Restaurants", "food"], ["Bars", "bar"], ["Cafés", "coffee"], ["Culture", "museum"], ["Outdoors", "park"], ["Markets", "market"]];
