@@ -28,3 +28,8 @@ The owner works on this repo from two laptops with different Claude Code account
 - `google_price_level` column is TEXT (e.g. `PRICE_LEVEL_MODERATE`)
 - Google Places: New API format, NOT the old findplacefromtext endpoint
 - Vercel Hobby: max 2 cron jobs, 12 functions
+
+## UX tooling
+- `/ux-prompt` skill (`.claude/skills/ux-prompt`): turns the owner's app feedback into a design decision plus a ready-to-paste build prompt.
+- `ux-tester` agent (`.claude/agents/ux-tester.md`): tests the app as a signed-in user on an iPhone-sized browser and writes `docs/ux-reports/YYYY-MM-DD.md` with prioritised findings and prompts.
+- Tester login is per laptop: `node scripts/tester/login.mjs`, then sign in with the tester account. The session goes to `.tester/`, which is gitignored.

@@ -39,3 +39,6 @@ dist-native
 ios/App/Pods
 ios/App/build
 ios/DerivedData
+
+# UX tester login state and screenshots (contain a session token)
+.tester/
