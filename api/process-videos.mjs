@@ -1,5 +1,6 @@
 import { createClient } from "@supabase/supabase-js";
 import { requireCron } from "./_auth.mjs";
+import { cleanCatalogue } from "./_cleanup.mjs";
 
 const supabase = createClient(
   process.env.VITE_SUPABASE_URL,
@@ -189,6 +190,11 @@ export default async function handler(req, res) {
     await supabase.from("experiences").delete().eq("is_event", true).is("event_end", null).not("event_start", "is", null).lt("event_start", today);
   } catch (e) { console.error("[expire]", e.message); }
 
+  // Auto-approved saves skip human review, so check their photos daily and swap
+  // bad ones (faces, memes, dead links) for the venue's Google photo.
+  let cleanup = null;
+  try { cleanup = await cleanCatalogue(supabase); } catch (e) { console.error("[cleanup]", e.message); }
+
   const { data: pending } = await supabase
     .from('pending_videos')
     .select('*')
@@ -197,7 +203,7 @@ export default async function handler(req, res) {
     .limit(25);
 
   if (!pending || pending.length === 0) {
-    return res.status(200).json({ message: 'No pending videos to process', processed: 0 });
+    return res.status(200).json({ message: 'No pending videos to process', processed: 0, cleanup });
   }
 
   const results = { processed: 0, saved: 0, skipped: 0, errors: 0, error_details: [] };
@@ -286,6 +292,7 @@ export default async function handler(req, res) {
   res.status(200).json({
     message: 'Processing complete',
     remaining_in_queue: count || 0,
+    cleanup,
     ...results
   });
 }

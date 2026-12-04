@@ -14,3 +14,21 @@ export async function fetchFirstPlacePhoto(placeId, apiKey, width = 1200) {
   if (!contentType.startsWith('image/')) throw new Error(`unexpected ${contentType}`);
   return { buffer: Buffer.from(await media.arrayBuffer()), contentType };
 }
+
+// Names of up to `limit` photos for a place, in Google's order.
+export async function listPlacePhotoNames(placeId, apiKey, limit = 5) {
+  const details = await fetch(`https://places.googleapis.com/v1/places/${encodeURIComponent(placeId)}`, {
+    headers: { 'X-Goog-Api-Key': apiKey, 'X-Goog-FieldMask': 'photos' },
+  });
+  if (!details.ok) throw new Error(`places details ${details.status}`);
+  return ((await details.json()).photos || []).slice(0, limit).map(p => p.name);
+}
+
+// One photo by its resource name, as { buffer, contentType }.
+export async function fetchPlacePhoto(name, apiKey, width = 1200) {
+  const media = await fetch(`https://places.googleapis.com/v1/${name}/media?maxWidthPx=${width}&key=${apiKey}`);
+  if (!media.ok) throw new Error(`places photo ${media.status}`);
+  const contentType = media.headers.get('content-type') || 'image/jpeg';
+  if (!contentType.startsWith('image/')) throw new Error(`unexpected ${contentType}`);
+  return { buffer: Buffer.from(await media.arrayBuffer()), contentType };
+}
