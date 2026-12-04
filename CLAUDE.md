@@ -28,6 +28,7 @@ The owner works on this repo from two laptops with different Claude Code account
 - `google_price_level` column is TEXT (e.g. `PRICE_LEVEL_MODERATE`)
 - Google Places: New API format, NOT the old findplacefromtext endpoint
 - Vercel Hobby: max 2 cron jobs, 12 functions
+- Photos live in Supabase Storage (bucket `venue-photos`), uploaded with `uploadPhoto()` from `api/_storage.mjs`. Do NOT use Vercel Blob: the Hobby plan allows only 2,000 uploads a month, and bulk photo scripts used it up and locked the store (Dec 2026). Bulk scripts that upload to Blob now refuse to run.
 
 ## UX tooling
 - `/ux-prompt` skill (`.claude/skills/ux-prompt`): turns the owner's app feedback into a design decision plus a ready-to-paste build prompt.
