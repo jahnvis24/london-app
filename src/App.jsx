@@ -1975,7 +1975,6 @@ function GuideCard({ g, onOpen }) {
       {cover && <img src={cover} alt="" loading="lazy" decoding="async" onLoad={e => { e.currentTarget.style.opacity = 1; }} style={{ width: "100%", height: "100%", objectFit: "cover", display: "block", opacity: 0, transition: "opacity .3s ease" }} />}
       <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: "62%", background: "linear-gradient(rgba(58,11,20,0), rgba(58,11,20,.85))", pointerEvents: "none" }} />
       <div style={{ position: "absolute", top: 12, left: 12, padding: "5px 10px", borderRadius: 8, background: "#7A1E33", color: "#BAD2E8", fontSize: 11, fontWeight: 700, letterSpacing: "0.12em", textTransform: "uppercase" }}>Guide</div>
-      {g.emoji && <span aria-hidden="true" style={{ position: "absolute", top: 10, right: 12, width: 36, height: 36, borderRadius: 18, background: g.tint, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 18 }}>{g.emoji}</span>}
       <div style={{ position: "absolute", left: 14, right: 14, bottom: 14, pointerEvents: "none" }}>
         <div style={{ fontFamily: "'Instrument Serif', Georgia, serif", fontSize: 30, lineHeight: 1.05, color: "#FAF7F2", display: "-webkit-box", WebkitLineClamp: 3, WebkitBoxOrient: "vertical", overflow: "hidden" }}>{g.title}</div>
         <div style={{ fontSize: 11, fontWeight: 600, letterSpacing: "0.08em", textTransform: "uppercase", color: "#E9E4DA", marginTop: 6 }}>{g.curator ? `By ${g.curator} · ` : ""}{g.places.length} places</div>
