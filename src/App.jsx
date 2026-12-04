@@ -1971,16 +1971,14 @@ function GuideCard({ g, onOpen }) {
   const cover = guideCover(g);
   return (
     <button type="button" onClick={onOpen} aria-label={`${g.title}, ${g.curator ? `guide by ${g.curator}, ` : ""}${g.places.length} places`}
-      style={{ flex: "none", width: 280, height: 380, borderRadius: 22, background: g.tint, padding: 20, border: "none", textAlign: "left", cursor: "pointer", display: "flex", flexDirection: "column", scrollSnapAlign: "start", fontFamily: "inherit", color: "#3A0B14" }}>
-      <div style={{ display: "flex", alignItems: "flex-start", gap: 10 }}>
-        <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{ fontSize: 24, fontWeight: 600, lineHeight: 1.15, letterSpacing: "-0.01em", display: "-webkit-box", WebkitLineClamp: 3, WebkitBoxOrient: "vertical", overflow: "hidden" }}>{g.title}</div>
-          <div style={{ fontSize: 14, color: "rgba(58,11,20,.6)", marginTop: 8 }}>{g.curator ? `by ${g.curator} · ` : ""}{g.places.length} places</div>
-        </div>
-        {g.emoji && <span aria-hidden="true" style={{ flex: "none", width: 44, height: 44, borderRadius: 22, background: "#fff", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 22 }}>{g.emoji}</span>}
-      </div>
-      <div style={{ flex: 1, minHeight: 0, marginTop: 16, borderRadius: 16, overflow: "hidden", background: "rgba(58,11,20,.08)" }}>
-        {cover && <img src={cover} alt="" loading="lazy" decoding="async" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />}
+      style={{ flex: "none", width: 280, height: 350, position: "relative", overflow: "hidden", borderRadius: 14, background: g.tint, padding: 0, border: "none", textAlign: "left", cursor: "pointer", scrollSnapAlign: "start", fontFamily: "inherit" }}>
+      {cover && <img src={cover} alt="" loading="lazy" decoding="async" onLoad={e => { e.currentTarget.style.opacity = 1; }} style={{ width: "100%", height: "100%", objectFit: "cover", display: "block", opacity: 0, transition: "opacity .3s ease" }} />}
+      <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: "62%", background: "linear-gradient(rgba(58,11,20,0), rgba(58,11,20,.85))", pointerEvents: "none" }} />
+      <div style={{ position: "absolute", top: 12, left: 12, padding: "5px 10px", borderRadius: 8, background: "#7A1E33", color: "#BAD2E8", fontSize: 11, fontWeight: 700, letterSpacing: "0.12em", textTransform: "uppercase" }}>Guide</div>
+      {g.emoji && <span aria-hidden="true" style={{ position: "absolute", top: 10, right: 12, width: 36, height: 36, borderRadius: 18, background: g.tint, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 18 }}>{g.emoji}</span>}
+      <div style={{ position: "absolute", left: 14, right: 14, bottom: 14, pointerEvents: "none" }}>
+        <div style={{ fontFamily: "'Instrument Serif', Georgia, serif", fontSize: 30, lineHeight: 1.05, color: "#FAF7F2", display: "-webkit-box", WebkitLineClamp: 3, WebkitBoxOrient: "vertical", overflow: "hidden" }}>{g.title}</div>
+        <div style={{ fontSize: 11, fontWeight: 600, letterSpacing: "0.08em", textTransform: "uppercase", color: "#E9E4DA", marginTop: 6 }}>{g.curator ? `By ${g.curator} · ` : ""}{g.places.length} places</div>
       </div>
     </button>
   );
