@@ -1270,24 +1270,39 @@ function ResultScreen({ planId, planSource, result, times, ans, onRestart, onNew
   }
 
   async function recalcTravel(stops) {
-    const travelMode = ans.travel === "walk_tube" ? "transit" : "walking";
+    // A stop's own coordinates win; catalogue lookup by name is the fallback.
+    // Hand-picked swaps (e.g. Vitis) aren't in the catalogue, and the name-only
+    // lookup used to blank the travel line after swapping to one.
+    const coords = (st) => {
+      if (st?.lat != null && st?.lng != null) return { lat: parseFloat(st.lat), lng: parseFloat(st.lng) };
+      const v = dbVenues.find(x => x.name?.toLowerCase() === st?.name?.toLowerCase());
+      return v?.lat && v?.lng ? { lat: parseFloat(v.lat), lng: parseFloat(v.lng) } : null;
+    };
+    const route = async (origin, destination, mode) => {
+      try {
+        const r = await fetch("/api/travel-time", {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ origin, destination, mode, departureTime: new Date().toISOString() })
+        });
+        const d = await r.json();
+        return d.found ? d : null;
+      } catch { return null; }
+    };
     const updated = [...stops];
-    for (let i = 0; i < updated.length - 1; i++) {
-      const curr = dbVenues.find(v => v.name?.toLowerCase() === updated[i].name?.toLowerCase());
-      const next = dbVenues.find(v => v.name?.toLowerCase() === updated[i + 1].name?.toLowerCase());
-      if (curr?.lat && curr?.lng && next?.lat && next?.lng) {
-        try {
-          const r = await fetch("/api/travel-time", {
-            method: "POST", headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ origin: { lat: curr.lat, lng: curr.lng }, destination: { lat: next.lat, lng: next.lng }, mode: travelMode, departureTime: new Date().toISOString() })
-          });
-          const d = await r.json();
-          if (d.found) { updated[i] = { ...updated[i], travel_to_next: d.label, travel_minutes: d.durationMinutes }; }
-        } catch {}
-      } else {
-        updated[i] = { ...updated[i], travel_to_next: null, travel_minutes: null };
-      }
-    }
+    await Promise.all(updated.slice(0, -1).map(async (st, i) => {
+      const a = coords(st), b = coords(updated[i + 1]);
+      if (!a || !b) { updated[i] = { ...updated[i], travel_to_next: null, travel_minutes: null }; return; }
+      const [walk, transit] = await Promise.all([route(a, b, "walking"), route(a, b, "transit")]);
+      if (!walk && !transit) return;
+      // Walk and transport on one line, matching hand-written plans:
+      // "Walk 29 min · 2.1 km · or bus C1, 23 min". Short walks skip the transport part.
+      const parts = [];
+      if (walk) parts.push(`Walk ${walk.durationMinutes} min · ${walk.distanceKm} km`);
+      const showTransit = transit && (!walk || (walk.durationMinutes > 15 && transit.transitLine));
+      if (showTransit) parts.push(`${walk ? "or " : ""}${transit.transitLine || "public transport"}, ${transit.durationMinutes} min`);
+      const mins = Math.min(...[walk?.durationMinutes, showTransit ? transit.durationMinutes : null].filter(n => n != null));
+      updated[i] = { ...updated[i], travel_to_next: parts.join(" · "), travel_minutes: mins };
+    }));
     if (updated.length > 0) updated[updated.length - 1] = { ...updated[updated.length - 1], travel_to_next: null, travel_minutes: null };
     return updated;
   }

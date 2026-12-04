@@ -52,10 +52,20 @@ export default async function handler(req, res) {
       ? `${durationMinutes} min walk`
       : `${durationMinutes} min (walk + tube)`;
 
+    // Short name of the transit legs, e.g. "bus C1" or "tube Piccadilly + bus 74",
+    // so the plan can say which line to take rather than a generic "walk + tube".
+    const VEHICLE = { BUS: 'bus', SUBWAY: 'tube', HEAVY_RAIL: 'train', RAIL: 'train', COMMUTER_TRAIN: 'train', TRAM: 'tram', LIGHT_RAIL: 'DLR', OVERGROUND: 'Overground' };
+    const transitLine = travelMode === 'TRANSIT'
+      ? (route.legs || []).flatMap(l => l.steps || []).map(st => st.transitDetails?.transitLine).filter(Boolean)
+          .map(tl => `${VEHICLE[tl.vehicle?.type] || (tl.vehicle?.type || '').toLowerCase()} ${tl.nameShort || tl.name || ''}`.trim())
+          .join(' + ') || null
+      : null;
+
     res.status(200).json({
       found: true,
       durationMinutes,
       distanceKm,
+      transitLine,
       label,
       mode: travelMode
     });
