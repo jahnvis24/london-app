@@ -1200,6 +1200,7 @@ function ResultScreen({ planId, planSource, result, times, ans, onRestart, onNew
   const shareLink = `https://london-app.vercel.app/?plan=${shareId}`;
   const [swappingIdx, setSwappingIdx] = useState(null);
   const [alternatives, setAlternatives] = useState([]);
+  const [noSwapIdx, setNoSwapIdx] = useState(null); // stop with no nearby swap options
 
   function findAlternatives(stopIdx) {
     const stop = result.stops[stopIdx];
@@ -1222,28 +1223,37 @@ function ResultScreen({ planId, planSource, result, times, ans, onRestart, onNew
     const picked = (stop.swap_options || []).filter(v => v?.name && !usedNames.has(v.name.toLowerCase()));
     const pickedNames = new Set(picked.map(v => v.name.toLowerCase()));
 
+    // Only offer places within 1 km of the stop being swapped, so a swap keeps the
+    // plan walkable (it used to suggest East London spots for the V&A).
+    const SWAP_RADIUS_KM = 1;
+    const here = stop.lat != null && stop.lng != null ? { lat: parseFloat(stop.lat), lng: parseFloat(stop.lng) }
+      : (() => { const v = source.find(x => x.name.toLowerCase() === stop.name.toLowerCase()); return v?.lat && v?.lng ? { lat: v.lat, lng: v.lng } : null; })();
+    const distFrom = (v) => (here && v.lat && v.lng ? haversineKm(here.lat, here.lng, v.lat, v.lng) : Infinity);
+
     // Find venues of same type, not already in plan, scored by vibe match
     const scored = source
       .filter(v => !pickedNames.has(v.name.toLowerCase()))
+      .filter(v => distFrom(v) <= SWAP_RADIUS_KM)
       .filter(v => !usedNames.has(v.name.toLowerCase()))
       .filter(v => v.type === stop.type || v.tags.some(t => (stop.tags || []).includes(t)))
       .map(v => {
         let score = 0;
         if (v.type === stop.type) score += 5;
-        if (v.travelZone === (stop.area || "").toLowerCase()) score += 3;
         const vibes = ans.vibes || [];
         const wt = vibes.flatMap(vb => VIBE_TAG_MAP[vb] || [vb]);
         score += (v.tags || []).filter(t => wt.includes(t)).length * 2;
-        return { ...v, score };
+        return { ...v, score, dist: distFrom(v) };
       })
-      .sort((a, b) => b.score - a.score);
+      .sort((a, b) => b.score - a.score || a.dist - b.dist);
     const candidates = [...picked, ...scored].slice(0, 8);
 
     if (candidates.length === 0) {
       setSwappingIdx(stopIdx);
       setAlternatives([]);
+      setNoSwapIdx(stopIdx);
       return;
     }
+    setNoSwapIdx(null);
     // If already swapping this stop, cycle to the next alternative
     if (swappingIdx === stopIdx && alternatives.length > 0) {
       const curName = result.stops[stopIdx].name.toLowerCase();
@@ -1438,6 +1448,9 @@ function ResultScreen({ planId, planSource, result, times, ans, onRestart, onNew
                     <button onClick={() => findAlternatives(idx)} style={{ border: "none", background: "#3A0B14", color: "#BAD2E8", fontSize: 11, fontWeight: 700, cursor: "pointer", fontFamily: "inherit", padding: "5px 12px", borderRadius: 8, flexShrink: 0, whiteSpace: "nowrap" }}>↻ Swap</button>
                   </div>
                 </div>
+                {noSwapIdx === idx && (
+                  <div role="status" style={{ fontSize: 12, color: "rgba(58,11,20,.6)", padding: "6px 0 4px", marginLeft: 22 }}>No similar places within 1 km of here yet.</div>
+                )}
                 {stop.travel_to_next && idx < (result.stops || []).length - 1 && (
                   <div style={{ fontSize: 11, fontWeight: 500, letterSpacing: "0.13em", textTransform: "uppercase", color: "#7A1E33", padding: "4px 0 10px", marginLeft: 22 }}>{stop.travel_to_next}</div>
                 )}
