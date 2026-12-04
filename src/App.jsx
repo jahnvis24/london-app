@@ -2322,7 +2322,7 @@ function DiscoverScreen({ preferences, dbVenues: allVenues, onStart, onOpenSpot,
           <div role="dialog" aria-label="Area" onClick={e => e.stopPropagation()} style={{ width: "100%", maxWidth: 480, background: "#FAF7F2", borderRadius: "20px 20px 0 0", padding: "18px 22px calc(24px + env(safe-area-inset-bottom))" }}>
             <div style={{ fontFamily: "'Instrument Serif', Georgia, serif", fontSize: 26, marginBottom: 6 }}>Area</div>
             {["All", ...Object.keys(AREA_GROUPS)].map(a => (
-              <button key={a} type="button" onClick={() => { setArea(a); setAreaOpen(false); }} style={{ width: "100%", minHeight: 52, display: "flex", alignItems: "center", justifyContent: "space-between", border: "none", borderTop: "1px solid rgba(58,11,20,.1)", background: "none", padding: 0, fontFamily: "inherit", fontSize: 16, fontWeight: area === a ? 700 : 500, color: "#3A0B14", cursor: "pointer" }}>
+              <button key={a} type="button" onClick={() => { setArea(a); setAreaOpen(false); }} style={{ width: "100%", minHeight: 52, display: "flex", alignItems: "center", justifyContent: "space-between", border: "none", borderRadius: 0, borderTop: "1px solid rgba(58,11,20,.1)", background: "none", padding: 0, fontFamily: "inherit", fontSize: 16, fontWeight: area === a ? 700 : 500, color: "#3A0B14", cursor: "pointer" }}>
                 <span>{a === "All" ? "All London" : a}</span>{area === a && <span aria-hidden="true" style={{ color: "#7A1E33", fontSize: 18 }}>✓</span>}
               </button>
             ))}
