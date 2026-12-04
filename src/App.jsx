@@ -1171,8 +1171,50 @@ function QuizScreen({ step, ans, times, setTimes, onToggle, onNext, onBack, onGe
   );
 }
 
+// Feedback sheet: testers write free text about a plan; saved to app_feedback
+// (migrations/2026-12-04_app-feedback.sql) with a snapshot of the plan so it can be reviewed later.
+function FeedbackSheet({ screen, planId, result, onClose }) {
+  const [text, setText] = useState("");
+  const [state, setState] = useState("idle"); // idle | sending | sent | error
+  async function send() {
+    const message = text.trim();
+    if (!message || state === "sending") return;
+    setState("sending");
+    const { error } = await supabase.from("app_feedback").insert({
+      screen, plan_id: planId || null, plan_title: result?.title || null, plan_snapshot: result || null,
+      message: message.slice(0, 4000), platform: document.documentElement.classList.contains("native") ? "ios" : "web",
+    });
+    if (error) { console.warn("feedback:", error.message); setState("error"); return; }
+    mp("feedback_sent", { feedback_screen: screen, plan_id: planId || null, message_length: message.length });
+    setState("sent");
+    setTimeout(onClose, 1400);
+  }
+  return (
+    <div onClick={onClose} style={{ position: "fixed", inset: 0, zIndex: 1400, background: "rgba(20,4,8,.45)", display: "flex", alignItems: "flex-end", justifyContent: "center" }}>
+      <div role="dialog" aria-modal="true" aria-labelledby="fb-title" onClick={(e) => e.stopPropagation()} style={{ width: "100%", maxWidth: 480, background: "#FAF7F2", borderRadius: "18px 18px 0 0", padding: "22px 22px calc(22px + env(safe-area-inset-bottom))", boxShadow: "0 -10px 40px rgba(20,4,8,.2)" }}>
+        {state === "sent" ? (
+          <div style={{ textAlign: "center", padding: "24px 0" }}>
+            <div style={{ fontFamily: "'Instrument Serif', Georgia, serif", fontSize: 26 }}>Thank you</div>
+            <div style={{ fontSize: 13, color: "rgba(58,11,20,.6)", marginTop: 6 }}>Your feedback has been sent.</div>
+          </div>
+        ) : (<>
+          <div id="fb-title" style={{ fontFamily: "'Instrument Serif', Georgia, serif", fontSize: 26, lineHeight: 1.1 }}>Feedback</div>
+          <div style={{ fontSize: 13, color: "rgba(58,11,20,.6)", margin: "6px 0 14px" }}>{result?.title ? `About "${result.title}". ` : ""}What's wrong, missing or great?</div>
+          <textarea autoFocus value={text} onChange={(e) => setText(e.target.value)} maxLength={4000} rows={5} placeholder="e.g. The second stop is closed on Mondays" style={{ width: "100%", boxSizing: "border-box", padding: 12, borderRadius: 12, border: "1px solid rgba(58,11,20,.2)", background: "#FFFBF5", fontFamily: "inherit", fontSize: 16, color: "#3A0B14", resize: "vertical" }} />
+          {state === "error" && <div role="alert" style={{ fontSize: 12.5, color: "#B3261E", marginTop: 8 }}>Couldn't send that. Check your connection and try again.</div>}
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 9, marginTop: 14 }}>
+            <button type="button" onClick={onClose} style={{ padding: 14, border: "1px solid rgba(58,11,20,.2)", background: "none", borderRadius: 10, fontFamily: "inherit", fontSize: 14, fontWeight: 600, color: "#3A0B14", cursor: "pointer" }}>Cancel</button>
+            <button type="button" onClick={send} disabled={!text.trim() || state === "sending"} style={{ padding: 14, border: "none", background: "#3A0B14", color: "#BAD2E8", borderRadius: 10, fontFamily: "inherit", fontSize: 14, fontWeight: 700, cursor: "pointer", opacity: !text.trim() || state === "sending" ? 0.5 : 1 }}>{state === "sending" ? "Sending…" : "Send"}</button>
+          </div>
+        </>)}
+      </div>
+    </div>
+  );
+}
+
 function ResultScreen({ planId, planSource, result, times, ans, onRestart, onNewPlan, dbVenues, onUpdateResult, onShare, onRate, onSchedule, scheduledDate }) {
   const [view, setView] = useState("plan");
+  const [feedbackOpen, setFeedbackOpen] = useState(false);
   const [shareId] = useState(generateShareToken);
   const [copied, setCopied] = useState(false);
   const [sharing, setSharing] = useState(false);
@@ -1508,6 +1550,8 @@ function ResultScreen({ planId, planSource, result, times, ans, onRestart, onNew
           <div style={{ padding: "9px 22px 0" }}>
             <button style={{ width: "100%", padding: 14, border: "1px solid rgba(58,11,20,.16)", background: "none", textAlign: "center", fontSize: 13.5, fontWeight: 600, cursor: "pointer", marginBottom: 9 }}>Swap a stop</button>
             {onRate && <button onClick={onRate} style={{ width: "100%", padding: 14, background: "none", border: "none", textAlign: "center", fontSize: 13, fontWeight: 600, color: "rgba(58,11,20,.5)", textDecoration: "underline", cursor: "pointer" }}>Rate this night</button>}
+            <button type="button" onClick={() => setFeedbackOpen(true)} style={{ width: "100%", padding: 14, marginTop: 4, border: "1px dashed rgba(58,11,20,.3)", borderRadius: 10, background: "none", textAlign: "center", fontSize: 13.5, fontWeight: 600, color: "#3A0B14", cursor: "pointer", fontFamily: "inherit" }}>Feedback on this plan</button>
+            {feedbackOpen && <FeedbackSheet screen="plan" planId={planId} result={result} onClose={() => setFeedbackOpen(false)} />}
           </div>
         </div>
       )}
@@ -3098,6 +3142,10 @@ function ListCover({ items, height = 200 }) {
 }
 
 // Full detail view for a saved spot: About, Book/Website, Notes, Add to calendar.
+// Manual adds get their description from Google Places (editorial or AI summary),
+// which must be labelled. Older manual adds stored the person's own note there instead.
+const fromGoogleSummary = (spot) => spot?.source_type === "manual" && !!spot.comment && spot.comment !== spot.note;
+
 function SpotDetail({ spot, onClose, onShowOnMap, onMakePlan, user, onSpotUpdate, readOnly, onSaveToBoard, savedToBoard, onAddToBucketList }) {
   const swipeRef = useSwipeRight(onClose);
   const cat = normaliseCategory(spot.category);
@@ -3214,7 +3262,8 @@ function SpotDetail({ spot, onClose, onShowOnMap, onMakePlan, user, onSpotUpdate
         </div>
 
         {/* Description, full */}
-        <div style={{ ...sf, fontSize: 15, lineHeight: 1.55, color: "rgba(58,11,20,.72)", marginBottom: 16 }}>{(() => { const c = spot.comment || "No description yet."; return c.endsWith(".") ? c : c + "."; })()}</div>
+        <div style={{ ...sf, fontSize: 15, lineHeight: 1.55, color: "rgba(58,11,20,.72)", marginBottom: fromGoogleSummary(spot) ? 4 : 16 }}>{(() => { const c = spot.comment || "No description yet."; return c.endsWith(".") ? c : c + "."; })()}</div>
+        {fromGoogleSummary(spot) && <div style={{ fontSize: 11, color: "rgba(58,11,20,.45)", marginBottom: 16 }}>Summary from Google Maps</div>}
 
         {/* Outline pill links */}
         <div data-tour="spot-book" style={{ display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 18 }}>
@@ -4123,7 +4172,7 @@ If multiple distinct venues are present, return a JSON array of such objects.`;
       event_start: p.event_start || null,
       event_end: p.event_end || null,
       event_time: p.event_time || null,
-      comment: p.comment || p.description || null,
+      comment: p.comment || p.description || found?.description || null,
       vibe_tags: Array.isArray(p.vibe_tags) ? p.vibe_tags : [],
       lat: found?.lat ?? p.lat ?? null,
       lng: found?.lng ?? p.lng ?? null,
@@ -4492,7 +4541,7 @@ If multiple distinct venues are present, return a JSON array of such objects.`;
     setSaving(true); setError(null); setParseStatus(`Saving ${mName.trim()}...`);
     try {
       const g = await enrich(mName.trim(), null);
-      const d = buildDraft({ name: mName.trim(), category: mCat || null, comment: mNotes.trim() || null }, g, { source_type: "manual", source_url: null });
+      const d = buildDraft({ name: mName.trim(), category: mCat || null }, g, { source_type: "manual", source_url: null });
       const dn = (d.name || "").toLowerCase().trim();
       const isDup = saves.some(s => (d.google_place_id && s.google_place_id === d.google_place_id) || (s.name || "").toLowerCase().trim() === dn);
       if (isDup) { setError(`"${d.name}" is already in your saves.`); setParseStatus(""); setSaving(false); return; }

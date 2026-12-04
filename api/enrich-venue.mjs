@@ -159,7 +159,7 @@ export default async function handler(req, res) {
       headers: {
         'Content-Type': 'application/json',
         'X-Goog-Api-Key': apiKey,
-        'X-Goog-FieldMask': 'places.id,places.displayName,places.formattedAddress,places.location,places.rating,places.userRatingCount,places.priceLevel,places.websiteUri,places.nationalPhoneNumber,places.regularOpeningHours'
+        'X-Goog-FieldMask': 'places.id,places.displayName,places.formattedAddress,places.location,places.rating,places.userRatingCount,places.priceLevel,places.websiteUri,places.nationalPhoneNumber,places.regularOpeningHours,places.editorialSummary,places.generativeSummary'
       },
       body: JSON.stringify({
         textQuery: query,
@@ -203,6 +203,9 @@ export default async function handler(req, res) {
       website: place.websiteUri || null,
       phone: place.nationalPhoneNumber || null,
       opening_hours: place.regularOpeningHours?.weekdayDescriptions || null,
+      // Short description for manual adds, which have no post for Claude to read.
+      // Editorial summary first, then Google's AI overview. Shown with a "from Google" label.
+      description: place.editorialSummary?.text || place.generativeSummary?.overview?.text || null,
     });
   } catch (e) {
     res.status(500).json({ error: e.message });
