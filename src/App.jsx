@@ -1970,12 +1970,12 @@ async function loadGuides() {
 function GuideCard({ g, onOpen }) {
   const cover = guideCover(g);
   return (
-    <button type="button" onClick={onOpen} aria-label={`${g.title}, guide by ${g.curator}, ${g.places.length} places`}
+    <button type="button" onClick={onOpen} aria-label={`${g.title}, ${g.curator ? `guide by ${g.curator}, ` : ""}${g.places.length} places`}
       style={{ flex: "none", width: 280, height: 380, borderRadius: 22, background: g.tint, padding: 20, border: "none", textAlign: "left", cursor: "pointer", display: "flex", flexDirection: "column", scrollSnapAlign: "start", fontFamily: "inherit", color: "#3A0B14" }}>
       <div style={{ display: "flex", alignItems: "flex-start", gap: 10 }}>
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ fontSize: 24, fontWeight: 600, lineHeight: 1.15, letterSpacing: "-0.01em", display: "-webkit-box", WebkitLineClamp: 3, WebkitBoxOrient: "vertical", overflow: "hidden" }}>{g.title}</div>
-          <div style={{ fontSize: 14, color: "rgba(58,11,20,.6)", marginTop: 8 }}>by {g.curator} · {g.places.length} places</div>
+          <div style={{ fontSize: 14, color: "rgba(58,11,20,.6)", marginTop: 8 }}>{g.curator ? `by ${g.curator} · ` : ""}{g.places.length} places</div>
         </div>
         {g.emoji && <span aria-hidden="true" style={{ flex: "none", width: 44, height: 44, borderRadius: 22, background: "#fff", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 22 }}>{g.emoji}</span>}
       </div>
@@ -2085,7 +2085,7 @@ function GuideScreen({ g, onClose, onSave, onUnsave, onOpenSpot }) {
         <button type="button" onClick={share} aria-label="Share this guide" style={{ ...roundBtn, right: 16 }}><LineIcon name="link" size={18} color="#3A0B14" /></button>
         <div style={{ position: "absolute", left: 22, right: 22, bottom: 18, color: "#FAF7F2" }}>
           <div style={{ fontFamily: "'Instrument Serif', Georgia, serif", fontSize: 34, lineHeight: 1.05 }}>{g.title}</div>
-          <div style={{ fontSize: 13, marginTop: 8, opacity: 0.85 }}>by {g.curator} · {n} places</div>
+          <div style={{ fontSize: 13, marginTop: 8, opacity: 0.85 }}>{g.curator ? `by ${g.curator} · ` : ""}{n} places</div>
           {g.credit && <div style={{ fontSize: 12, marginTop: 4, opacity: 0.7 }}>{g.credit}</div>}
         </div>
       </div>
