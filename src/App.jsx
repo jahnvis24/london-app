@@ -2262,7 +2262,7 @@ function DiscoverScreen({ preferences, dbVenues: allVenues, onStart, onOpenSpot,
 
   const guidesRow = guides === null ? (
     <div aria-hidden="true" style={{ display: "flex", gap: 12, padding: "0 22px 32px", overflow: "hidden" }}>
-      {[0, 1].map(k => <div key={k} style={{ flex: "none", width: 280, height: 380, borderRadius: 22, background: "#F1EDE4" }} />)}
+      {[0, 1].map(k => <div key={k} style={{ flex: "none", width: 280, height: 350, borderRadius: 14, background: "#F1EDE4" }} />)}
     </div>
   ) : shownGuides.length ? (
     <div>
