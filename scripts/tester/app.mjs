@@ -22,8 +22,9 @@ export async function openApp(url = 'https://london-app.vercel.app', { device = 
   const errors = [];
   page.on('pageerror', e => errors.push(String(e.message || e)));
   page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
-  await page.goto(url, { waitUntil: 'networkidle' });
-  await page.waitForTimeout(1500);
+  // Not 'networkidle': Supabase realtime keeps a socket open, so the network never goes idle.
+  await page.goto(url, { waitUntil: 'load' });
+  await page.waitForTimeout(3000);
   return { page, context, browser, errors, close: () => browser.close() };
 }
 
