@@ -1201,6 +1201,13 @@ function ResultScreen({ planId, planSource, result, times, ans, onRestart, onNew
   const [swappingIdx, setSwappingIdx] = useState(null);
   const [alternatives, setAlternatives] = useState([]);
   const [noSwapIdx, setNoSwapIdx] = useState(null); // stop with no nearby swap options
+  // Cards (photo per stop) or a compact list. Remembered per device.
+  const [planLayout, setPlanLayoutState] = useState(() => { try { return localStorage.getItem("cl_plan_layout") === "list" ? "list" : "cards"; } catch { return "cards"; } });
+  const setPlanLayout = (l) => {
+    setPlanLayoutState(l);
+    try { localStorage.setItem("cl_plan_layout", l); } catch { /* storage blocked */ }
+    mp("plan_layout_changed", { layout: l });
+  };
 
   function findAlternatives(stopIdx) {
     const stop = result.stops[stopIdx];
@@ -1397,7 +1404,42 @@ function ResultScreen({ planId, planSource, result, times, ans, onRestart, onNew
               <div key={i} className="stat"><div className="stat-val">{v}</div><div className="stat-lbl">{l}</div></div>
             ))}
           </div>
-          <div style={{ padding: "0 22px" }}>
+          <div role="tablist" aria-label="Plan layout" style={{ display: "flex", gap: 4, margin: "16px 22px 16px", padding: 4, borderRadius: 12, background: "#F1EDE4" }}>
+            {[["cards", "Cards"], ["list", "List"]].map(([k, label]) => (
+              <button key={k} role="tab" aria-selected={planLayout === k} onClick={() => setPlanLayout(k)} style={{ flex: 1, minHeight: 36, border: "none", borderRadius: 9, background: planLayout === k ? "#3A0B14" : "transparent", color: planLayout === k ? "#BAD2E8" : "#3A0B14", fontFamily: "inherit", fontSize: 13, fontWeight: 700, cursor: "pointer" }}>{label}</button>
+            ))}
+          </div>
+          {planLayout === "list" && (
+            <div style={{ padding: "0 22px 8px" }}>
+              {(result.stops || []).map((stop, idx) => {
+                const photo = stop.photo_url || (dbVenues || []).find(x => x.name && x.name.toLowerCase() === String(stop.name || "").toLowerCase())?.photo_url;
+                const last = idx === (result.stops || []).length - 1;
+                return (
+                  <div key={idx + "-" + stop.name}>
+                    <div onClick={() => window.open(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(stop.name + " London")}`, "_blank")} style={{ display: "flex", alignItems: "center", gap: 12, padding: "12px 0", cursor: "pointer", borderBottom: last || stop.travel_to_next ? "none" : "1px solid rgba(58,11,20,.1)" }}>
+                      <div style={{ width: 46, flexShrink: 0, fontSize: 13, fontWeight: 700, color: "#7A1E33" }}>{stop.time}</div>
+                      <div style={{ width: 52, height: 52, borderRadius: 10, overflow: "hidden", flexShrink: 0, background: "#F1EDE4", display: "flex", alignItems: "center", justifyContent: "center" }}>
+                        {photo ? <img src={photo} alt="" loading="lazy" style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : <LineIcon name={stopIconName(stop.type)} size={20} color="#7A1E33" />}
+                      </div>
+                      <div style={{ flex: 1, minWidth: 0 }}>
+                        <div style={{ fontFamily: "'Instrument Serif', Georgia, serif", fontSize: 19, lineHeight: 1.15, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{stop.name}</div>
+                        <div style={{ fontSize: 12, color: "rgba(58,11,20,.55)", marginTop: 2, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{[stop.type && (String(stop.type).charAt(0).toUpperCase() + String(stop.type).slice(1)), stop.area && String(stop.area).split(/[/,(·–-]/)[0].trim(), stop.cost_estimate || stop.price_range].filter(Boolean).join(" · ")}</div>
+                      </div>
+                      <button onClick={(e) => { e.stopPropagation(); findAlternatives(idx); }} aria-label={`Swap ${stop.name}`} style={{ border: "none", background: "#3A0B14", color: "#BAD2E8", fontSize: 11, fontWeight: 700, cursor: "pointer", fontFamily: "inherit", padding: "5px 10px", borderRadius: 8, flexShrink: 0 }}>↻</button>
+                    </div>
+                    {noSwapIdx === idx && <div role="status" style={{ fontSize: 12, color: "rgba(58,11,20,.6)", padding: "0 0 6px 58px" }}>No similar places within 1 km of here yet.</div>}
+                    {stop.travel_to_next && !last && (
+                      <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "2px 0 2px 20px" }}>
+                        <div style={{ width: 2, alignSelf: "stretch", minHeight: 22, background: "rgba(122,30,51,.25)", borderRadius: 1 }} />
+                        <div style={{ fontSize: 11, fontWeight: 500, letterSpacing: "0.1em", textTransform: "uppercase", color: "#7A1E33" }}>{stop.travel_to_next}</div>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+          <div style={{ padding: "0 22px", display: planLayout === "list" ? "none" : undefined }}>
             {(result.stops || []).map((stop, idx) => (
               <div key={idx + "-" + stop.name}>
                 <div className="stop" style={{ animation: swappingIdx === idx ? "cardSwap 0.25s ease" : undefined }}>
