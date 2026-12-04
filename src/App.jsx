@@ -4057,32 +4057,11 @@ function SavedScreen({ user, onBuildPlan, onShare, onBarCrawl, openSignal, calen
     if (visible) loadSaves();
   }, [visible]);
 
-  // One-time backfill: switch existing screenshot/TikTok/IG saves over to the
-  // Google Maps photo so thumbnails + cards are consistent and load instantly.
-  useEffect(() => {
-    if (!user?.id || !saves.length) return;
-    const doneKey = "cl_gphoto_done_" + user.id;
-    let done; try { done = new Set(JSON.parse(localStorage.getItem(doneKey) || "[]")); } catch { done = new Set(); }
-    const todo = saves.filter(s => s.google_place_id && ["screenshot", "tiktok", "instagram"].includes(s.source_type) && !done.has(s.id));
-    if (!todo.length) return;
-    let cancelled = false;
-    (async () => {
-      for (const s of todo) {
-        if (cancelled) break;
-        try {
-          const r = await fetch("/api/saved-tools", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ tool: "image", place_id: s.google_place_id }) });
-          const j = await r.json();
-          if (j.found && j.url) {
-            await supabase.from("experiences").update({ photo_url: j.url }).eq("id", s.id).eq("user_id", user.id);
-            setSaves(prev => prev.map(x => x.id === s.id ? { ...x, photo_url: j.url } : x));
-          }
-        } catch { /* skip */ }
-        done.add(s.id);
-        try { localStorage.setItem(doneKey, JSON.stringify([...done])); } catch (e) {}
-      }
-    })();
-    return () => { cancelled = true; };
-  }, [saves.length]);
+  // Removed 2026-12-04: a one-time fix-up here swapped screenshot/TikTok/IG save photos
+  // for Google photos, but remembered its progress only in each device's localStorage.
+  // Every new device, reinstall and test browser re-uploaded the same photos, which used
+  // up the Vercel Blob upload allowance (2,000 a month) and locked the store. New saves
+  // get a Google photo at save time, and api/_cleanup.mjs fixes bad photos daily.
 
   // Normalise any existing saves with an off-list category (e.g. "exhibition" -> "gallery").
   useEffect(() => {
