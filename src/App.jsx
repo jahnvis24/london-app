@@ -672,8 +672,8 @@ const styles = `
 
   .filter-row { display: flex; gap: 8px; overflow-x: auto; padding: 0 1.5rem 1rem; scrollbar-width: none; }
   .filter-row::-webkit-scrollbar { display: none; }
-  .filter-chip { padding: 8px 15px; border-radius: 8px; border: 1px solid rgba(58,11,20,.16); font-family: 'Instrument Serif', Georgia, serif; font-size: 16px; cursor: pointer; background: transparent; color: rgba(58,11,20,.5); white-space: nowrap; transition: all 0.2s; flex-shrink: 0; }
-  .filter-chip.sel { background: #3A0B14; color: #fff; border-color: #3A0B14; }
+  .filter-chip { min-height: 40px; padding: 0 16px; border-radius: 20px; border: 1.5px solid rgba(58,11,20,.22); font-family: inherit; font-size: 14px; font-weight: 600; cursor: pointer; background: transparent; color: #3A0B14; white-space: nowrap; transition: all 0.2s; flex-shrink: 0; }
+  .filter-chip.sel { background: #3A0B14; color: #BAD2E8; border-color: #3A0B14; }
 
   .event-card { border-radius: 14px; overflow: hidden; margin-bottom: 10px; cursor: pointer; transition: transform 0.15s; animation: fadeUp 0.3s ease; }
   .event-card:hover { transform: translateY(-2px); }
@@ -2138,6 +2138,7 @@ function GuideScreen({ g, onClose, onSave, onUnsave, onOpenSpot }) {
 function DiscoverScreen({ preferences, dbVenues: allVenues, onStart, onOpenSpot, savedKeys, onSave, onUnsave }) {
   // Remembered per device so the area sticks between visits.
   const [area, setAreaState] = useState(() => { try { const a = localStorage.getItem("cl_discover_area"); return AREA_GROUPS[a] ? a : "All"; } catch { return "All"; } });
+  const [areaOpen, setAreaOpen] = useState(false);
   const setArea = (a) => {
     setAreaState(a);
     try { localStorage.setItem("cl_discover_area", a); } catch { /* storage blocked */ }
@@ -2279,6 +2280,7 @@ function DiscoverScreen({ preferences, dbVenues: allVenues, onStart, onOpenSpot,
         <div>
           <div aria-label="cuRATED" style={{ fontFamily: "'Unbounded', sans-serif", fontWeight: 400, fontSize: 38, lineHeight: 1, letterSpacing: "-0.03em", color: "#3A0B14" }}>cu<span style={{ fontWeight: 900, color: "#7A1E33" }}>RATED</span><span style={{ fontWeight: 900, color: "#BAD2E8" }}>.</span></div>
           <div style={{ fontSize: 11, fontWeight: 500, letterSpacing: "0.15em", textTransform: "uppercase", color: "rgba(58,11,20,.42)", marginTop: 13 }}>{dayName}</div>
+          <button type="button" onClick={() => setAreaOpen(true)} aria-haspopup="dialog" aria-label={`Area: ${area === "All" ? "All London" : area}. Change area`} style={{ minHeight: 44, marginTop: 4, marginLeft: -2, padding: "0 2px", border: "none", background: "none", display: "inline-flex", alignItems: "center", gap: 6, fontFamily: "inherit", fontSize: 16, fontWeight: 600, color: "#3A0B14", cursor: "pointer" }}>{area === "All" ? "All London" : area} <span aria-hidden="true" style={{ fontSize: 12, color: "rgba(58,11,20,.55)" }}>▾</span></button>
         </div>
       </div>
 
@@ -2315,13 +2317,18 @@ function DiscoverScreen({ preferences, dbVenues: allVenues, onStart, onOpenSpot,
         <div style={{ fontSize: 16, color: "rgba(58,11,20,.4)" }}>›</div>
       </div>
 
-      {/* Area chips: rounded pills, unlike the square category chips below, so the two rows read as different controls. */}
-      <div style={{ padding: "0 22px", fontSize: 11, fontWeight: 700, letterSpacing: "0.16em", textTransform: "uppercase", color: "rgba(58,11,20,.5)" }}>Area</div>
-      <div role="group" aria-label="Area" style={{ display: "flex", gap: 8, padding: "10px 22px 14px", overflowX: "auto", scrollbarWidth: "none" }}>
-        {["All", ...Object.keys(AREA_GROUPS)].map(a => (
-          <button key={a} type="button" aria-pressed={area === a} onClick={() => setArea(a)} style={{ flex: "none", minHeight: 40, padding: "0 16px", borderRadius: 20, border: `1.5px solid ${area === a ? "#3A0B14" : "rgba(58,11,20,.22)"}`, background: area === a ? "#3A0B14" : "transparent", color: area === a ? "#BAD2E8" : "#3A0B14", fontFamily: "inherit", fontSize: 14, fontWeight: 600, cursor: "pointer", whiteSpace: "nowrap" }}>{a === "All" ? "All London" : a}</button>
-        ))}
-      </div>
+      {areaOpen && (
+        <div onClick={() => setAreaOpen(false)} style={{ position: "fixed", inset: 0, zIndex: 1400, background: "rgba(20,4,8,.45)", display: "flex", alignItems: "flex-end", justifyContent: "center" }}>
+          <div role="dialog" aria-label="Area" onClick={e => e.stopPropagation()} style={{ width: "100%", maxWidth: 480, background: "#FAF7F2", borderRadius: "20px 20px 0 0", padding: "18px 22px calc(24px + env(safe-area-inset-bottom))" }}>
+            <div style={{ fontFamily: "'Instrument Serif', Georgia, serif", fontSize: 26, marginBottom: 6 }}>Area</div>
+            {["All", ...Object.keys(AREA_GROUPS)].map(a => (
+              <button key={a} type="button" onClick={() => { setArea(a); setAreaOpen(false); }} style={{ width: "100%", minHeight: 52, display: "flex", alignItems: "center", justifyContent: "space-between", border: "none", borderTop: "1px solid rgba(58,11,20,.1)", background: "none", padding: 0, fontFamily: "inherit", fontSize: 16, fontWeight: area === a ? 700 : 500, color: "#3A0B14", cursor: "pointer" }}>
+                <span>{a === "All" ? "All London" : a}</span>{area === a && <span aria-hidden="true" style={{ color: "#7A1E33", fontSize: 18 }}>✓</span>}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
 
       <div style={{ display: "flex", gap: 7, padding: "0 22px 20px", overflowX: "auto", scrollbarWidth: "none" }}>
         {CHIPS.map(c => (
