@@ -1213,10 +1213,18 @@ function ResultScreen({ planId, planSource, result, times, ans, onRestart, onNew
       lat: v.lat ? parseFloat(v.lat) : null,
       lng: v.lng ? parseFloat(v.lng) : null,
       celebrity_tags: v.celebrity_tags || null,
+      photo_url: v.photo_url || null,
+      area: v.area || null,
     }));
 
+    // A stop can carry hand-picked swap options (e.g. curated plans: Drop -> Vitis).
+    // They go first, ahead of the scored catalogue picks.
+    const picked = (stop.swap_options || []).filter(v => v?.name && !usedNames.has(v.name.toLowerCase()));
+    const pickedNames = new Set(picked.map(v => v.name.toLowerCase()));
+
     // Find venues of same type, not already in plan, scored by vibe match
-    const candidates = source
+    const scored = source
+      .filter(v => !pickedNames.has(v.name.toLowerCase()))
       .filter(v => !usedNames.has(v.name.toLowerCase()))
       .filter(v => v.type === stop.type || v.tags.some(t => (stop.tags || []).includes(t)))
       .map(v => {
@@ -1228,8 +1236,8 @@ function ResultScreen({ planId, planSource, result, times, ans, onRestart, onNew
         score += (v.tags || []).filter(t => wt.includes(t)).length * 2;
         return { ...v, score };
       })
-      .sort((a, b) => b.score - a.score)
-      .slice(0, 8);
+      .sort((a, b) => b.score - a.score);
+    const candidates = [...picked, ...scored].slice(0, 8);
 
     if (candidates.length === 0) {
       setSwappingIdx(stopIdx);
@@ -1301,7 +1309,16 @@ function ResultScreen({ planId, planSource, result, times, ans, onRestart, onNew
       hook: alt.desc,
       google_rating: alt.google_rating,
       price_range: alt.price,
+      cost_estimate: alt.price,
       celebrity_tags: alt.celebrity_tags,
+      // Without these the swapped stop kept the old venue's photo and pin, so
+      // the card showed the wrong picture and travel was timed from the wrong place.
+      lat: alt.lat ?? null,
+      lng: alt.lng ?? null,
+      photo_url: alt.photo_url || null,
+      area: alt.area || newStops[idx].area,
+      ...(alt.booking ? { booking: alt.booking } : {}),
+      ...(alt.why_it_fits ? { why_it_fits: alt.why_it_fits } : {}),
     };
     const newTotal = recalcTotalCost(newStops);
     mpEdit("swap_place");
