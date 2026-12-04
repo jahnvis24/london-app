@@ -1,4 +1,4 @@
-import { put } from '@vercel/blob';
+import { uploadPhoto } from './_storage.mjs';
 import { createClient } from '@supabase/supabase-js';
 import { requireUser, applyCors } from './_auth.mjs';
 import { fetchFirstPlacePhoto } from './_places.mjs';
@@ -23,15 +23,11 @@ export default async function handler(req, res) {
   if (!apiKey) return res.status(500).json({ error: 'Google Places API key not configured' });
 
   try {
-    const photo = await fetchFirstPlacePhoto(place_id, apiKey, 1200);
+    const photo = await fetchFirstPlacePhoto(place_id, apiKey, 800);
     if (!photo) return res.status(200).json({ found: false, message: 'No photo available' });
 
     // New file name per fetch so a CDN-cached old image is never served.
-    const blob = await put(`venues/${venue_id}-1200.jpg`, photo.buffer, {
-      access: 'public',
-      contentType: photo.contentType,
-      allowOverwrite: true,
-    });
+    const blob = await uploadPhoto(`venues/${venue_id}.jpg`, photo.buffer, photo.contentType);
 
     await supabase.from('experiences').update({ photo_url: blob.url }).eq('id', venue_id);
 

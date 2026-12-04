@@ -6,10 +6,10 @@
 // Discover with no review. Each run checks every venue approved in the last day,
 // plus a rotating batch of older ones, and swaps a bad photo for the first of the
 // place's Google photos that passes the same check (Google's first photo can be
-// bad too: The Gaff's was a celebrity), stored in Vercel Blob.
+// bad too: The Gaff's was a celebrity), stored in Supabase Storage (api/_storage.mjs).
 import Anthropic from '@anthropic-ai/sdk';
 import { jsonSchemaOutputFormat } from '@anthropic-ai/sdk/helpers/json-schema';
-import { put } from '@vercel/blob';
+import { uploadPhoto } from './_storage.mjs';
 import { listPlacePhotoNames, fetchPlacePhoto } from './_places.mjs';
 
 const MODEL = 'claude-haiku-5-5'; // simple visual yes/no; ~40x cheaper than Opus
@@ -63,13 +63,13 @@ export async function photoShowsPlace(anthropic, v, image) {
 //  - mode 'strict' (daily job): null if none pass or the check can't run.
 //  - mode 'save' (saving a place): if the check can't run (no credit, API down),
 //    fall back to Google's first photo, i.e. the old behaviour, so saving never breaks.
-export async function pickGooglePhoto(anthropic, placeId, { venue = {}, limit = 5, mode = 'strict' } = {}) {
+export async function pickGooglePhoto(anthropic, placeId, { venue = {}, limit = 5, mode = 'strict', width = 800 } = {}) {
   const key = process.env.GOOGLE_PLACES_KEY;
   const { names, name, type } = await listPlacePhotoNames(placeId, key, limit);
   const v = { id: placeId, name: venue.name || name || 'this place', category: venue.category || type || 'place' };
   let first = null;
   for (let i = 0; i < names.length; i++) {
-    const photo = await fetchPlacePhoto(names[i], key, 1200);
+    const photo = await fetchPlacePhoto(names[i], key, width);
     if (i === 0) first = { ...photo, index: 0 };
     const verdict = await photoShowsPlace(anthropic, v, { type: 'base64', media_type: photo.contentType, data: photo.buffer.toString('base64') });
     if (verdict === true) return { ...photo, index: i };
@@ -81,9 +81,7 @@ export async function pickGooglePhoto(anthropic, placeId, { venue = {}, limit = 
 async function findGoodGooglePhoto(anthropic, v) {
   const pick = await pickGooglePhoto(anthropic, v.google_place_id, { venue: v });
   if (!pick) return null;
-  const blob = await put(`venues/${v.google_place_id}-g${pick.index}-1200.jpg`, pick.buffer, {
-    access: 'public', contentType: pick.contentType, allowOverwrite: true,
-  });
+  const blob = await uploadPhoto(`venues/${v.google_place_id}.jpg`, pick.buffer, pick.contentType);
   return blob.url;
 }
 

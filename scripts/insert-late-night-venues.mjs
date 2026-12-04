@@ -7,6 +7,12 @@
 //         node --env-file=.env.local scripts/insert-late-night-venues.mjs --apply
 import { createClient } from '@supabase/supabase-js';
 import { put } from '@vercel/blob';
+// ⚠️ DO NOT RUN (2026-12-04). This script uploads photos to Vercel Blob. The Hobby plan
+// allows 2,000 uploads a month; bulk runs used it up and Vercel locked the store until
+// January 2027. Photos now live in Supabase Storage: use uploadPhoto() from
+// api/_storage.mjs instead, and remember each upload counts against Supabase's free plan.
+if (!process.env.I_KNOW_THIS_USES_BLOB) { console.error('Refusing to run: uploads to Vercel Blob. See the note at the top of this file.'); process.exit(1); }
+
 
 const supabase = createClient(process.env.VITE_SUPABASE_URL, process.env.SUPABASE_SERVICE_KEY);
 const apiKey = process.env.GOOGLE_PLACES_KEY;

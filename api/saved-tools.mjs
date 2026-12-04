@@ -1,4 +1,4 @@
-import { put } from '@vercel/blob';
+import { uploadPhoto } from './_storage.mjs';
 import { requireUser, applyCors } from './_auth.mjs';
 import Anthropic from '@anthropic-ai/sdk';
 import { fetchFirstPlacePhoto } from './_places.mjs';
@@ -75,10 +75,10 @@ async function handleImage(req, res) {
     // falls back to the first photo; if none pass, the app uses the screenshot/cover.
     let photo = null;
     if (process.env.ANTHROPIC_API_KEY) {
-      try { photo = await pickGooglePhoto(new Anthropic(), rawPlaceId, { limit: 3, mode: 'save' }); }
+      try { photo = await pickGooglePhoto(new Anthropic(), rawPlaceId, { limit: 3, mode: 'save', width: 800 }); }
       catch (e) { console.error('[image] pick', e.message); }
     } else {
-      photo = await fetchFirstPlacePhoto(place_id, apiKey, 1200);
+      photo = await fetchFirstPlacePhoto(place_id, apiKey, 800);
     }
     if (!photo) return res.status(200).json({ found: false, message: 'No suitable Google photo' });
     buffer = photo.buffer;
@@ -93,7 +93,7 @@ async function handleImage(req, res) {
   if (!/^image\/(jpeg|png|webp|gif)$/.test(contentType)) contentType = 'image/jpeg';
   const ext = contentType.includes('png') ? 'png' : 'jpg';
   const key = `saves/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
-  const blob = await put(key, buffer, { access: 'public', contentType });
+  const blob = await uploadPhoto(key, buffer, contentType);
   return res.status(200).json({ found: true, url: blob.url });
 }
 
@@ -236,7 +236,7 @@ async function handleFixPhotos(req, res) {
       const buffer = photo.buffer;
       const ct = photo.contentType;
       const ext = ct.includes("png") ? "png" : "jpg";
-      const blob = await put(`saves/${s.id}-google.${ext}`, buffer, { access: "public", contentType: ct });
+      const blob = await uploadPhoto(`saves/${s.id}-google.${ext}`, buffer, ct);
       await sb.from("experiences").update({ photo_url: blob.url }).eq("id", s.id);
       fixed++;
     } catch { skipped++; }
