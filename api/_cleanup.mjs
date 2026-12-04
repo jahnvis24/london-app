@@ -12,9 +12,9 @@ import { jsonSchemaOutputFormat } from '@anthropic-ai/sdk/helpers/json-schema';
 import { put } from '@vercel/blob';
 import { listPlacePhotoNames, fetchPlacePhoto } from './_places.mjs';
 
-const MODEL = 'claude-opus-5-5';
-const BACKLOG_PER_RUN = 40;   // older venues re-checked per day (whole catalogue in ~5 weeks)
-const CONCURRENCY = 4;
+const MODEL = 'claude-haiku-5-5'; // simple visual yes/no; ~40x cheaper than Opus
+const BACKLOG_PER_RUN = 150;  // older venues re-checked per day (whole catalogue in ~8 days)
+const CONCURRENCY = 6;
 
 const VERDICT = jsonSchemaOutputFormat({
   type: 'object',
