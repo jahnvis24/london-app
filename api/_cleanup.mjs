@@ -15,6 +15,11 @@ import { listPlacePhotoNames, fetchPlacePhoto } from './_places.mjs';
 const MODEL = 'claude-haiku-5-5'; // simple visual yes/no; ~40x cheaper than Opus
 const BACKLOG_PER_RUN = 150;  // older venues re-checked per day (whole catalogue in ~8 days)
 const CONCURRENCY = 6;
+// Swapping/removing bad photos is off until the judge's wording is re-tested:
+// Haiku flagged good photos (Queen's Park lawn, Cafe OTO's sound desk) with the first
+// wording. While off, bad verdicts are only counted and logged. Filling venues that
+// have no photo stays on: it can only add a photo that passes.
+const APPLY_FIXES = false;
 
 const VERDICT = jsonSchemaOutputFormat({
   type: 'object',
@@ -39,7 +44,7 @@ export async function photoShowsPlace(anthropic, v, image) {
         role: 'user',
         content: [
           { type: 'image', source: image || { type: 'url', url: v.photo_url } },
-          { type: 'text', text: `This is the listing photo for "${v.name}", a ${v.category || 'place'} in London, in a guide app. Does it show the place itself: its outside, inside, food or drinks, or the activity there? Answer false if it mainly shows a person or celebrity posing, a meme, a screenshot of text or an app, a logo-only graphic, or something unrelated.` },
+          { type: 'text', text: `This is the listing photo for "${v.name}", a ${v.category || 'place'} in London, in a guide app. Answer shows_place = false ONLY if the photo is clearly wrong for a listing: mainly a person or celebrity posing, a meme or joke image, a screenshot of text, a social post or an app, a logo or graphic on its own, or obviously a different kind of place. Anything taken at or of the place counts as true, even if it is not the best shot: a park's lawn or sign, a venue's equipment or stage, a shop or stall inside a market, food, drinks, the room, the street front. When unsure, answer true.` },
         ],
       }],
     });
@@ -53,7 +58,9 @@ export async function photoShowsPlace(anthropic, v, image) {
   }
 }
 
-async function replaceWithGooglePhoto(supabase, anthropic, v) {
+// First of the place's Google photos (up to 5) that passes the same check, stored
+// in Blob. Returns its URL, or null if none pass or Google has none.
+async function findGoodGooglePhoto(anthropic, v) {
   const key = process.env.GOOGLE_PLACES_KEY;
   const names = await listPlacePhotoNames(v.google_place_id, key, 5);
   for (let i = 0; i < names.length; i++) {
@@ -63,17 +70,19 @@ async function replaceWithGooglePhoto(supabase, anthropic, v) {
     const blob = await put(`venues/${v.google_place_id}-g${i}-1200.jpg`, photo.buffer, {
       access: 'public', contentType: photo.contentType, allowOverwrite: true,
     });
-    // Every copy of this place that still uses the same bad photo gets the fix.
-    await supabase.from('experiences').update({ photo_url: blob.url })
-      .eq('google_place_id', v.google_place_id).eq('photo_url', v.photo_url);
-    return true;
+    return blob.url;
   }
-  // None of Google's first 5 photos show the place (The Gaff has one photo, of a
-  // celebrity). Remove the bad photo: Discover's photo rows skip photo-less venues,
-  // which beats showing the wrong picture.
-  await supabase.from('experiences').update({ photo_url: null })
+  return null;
+}
+
+// Swap a bad photo on every copy of this place that still uses it. If no Google
+// photo passes (The Gaff has one photo, of a celebrity), remove it: Discover's
+// photo rows skip photo-less venues, which beats showing the wrong picture.
+async function fixBadPhoto(supabase, anthropic, v) {
+  const url = await findGoodGooglePhoto(anthropic, v);
+  await supabase.from('experiences').update({ photo_url: url })
     .eq('google_place_id', v.google_place_id).eq('photo_url', v.photo_url);
-  return false;
+  return !!url;
 }
 
 export async function cleanCatalogue(supabase) {
@@ -105,11 +114,30 @@ export async function cleanCatalogue(supabase) {
       const ok = await photoShowsPlace(anthropic, v);
       if (ok === true) { summary.kept++; continue; }
       if (ok === null) { summary.unsure++; continue; }
-      try { if (await replaceWithGooglePhoto(supabase, anthropic, v)) summary.replaced++; else summary.removed++; }
+      if (!APPLY_FIXES) { summary.flagged = (summary.flagged || 0) + 1; console.log('[cleanup] would fix', v.id, v.name); continue; }
+      try { if (await fixBadPhoto(supabase, anthropic, v)) summary.replaced++; else summary.removed++; }
       catch (e) { summary.errors++; console.error('[cleanup] replace', v.id, e.message); }
     }
   }
   await Promise.all(Array.from({ length: CONCURRENCY }, worker));
+
+  // Venues saved with no photo at all (Google failed and there was no screenshot
+  // or cover) get another Google attempt each day, with the same check.
+  summary.filled = 0;
+  const { data: bare = [] } = await supabase.from('experiences')
+    .select('id, name, category, google_place_id')
+    .eq('status', 'approved').not('google_place_id', 'is', null).is('photo_url', null)
+    .order('created_at', { ascending: false }).limit(30);
+  const places = [...new Map((bare || []).map(v => [v.google_place_id, v])).values()];
+  for (const v of places) {
+    try {
+      const url = await findGoodGooglePhoto(anthropic, v);
+      if (!url) continue;
+      await supabase.from('experiences').update({ photo_url: url })
+        .eq('google_place_id', v.google_place_id).is('photo_url', null);
+      summary.filled++;
+    } catch (e) { summary.errors++; console.error('[cleanup] fill', v.id, e.message); }
+  }
   console.log('[cleanup]', JSON.stringify(summary));
   return summary;
 }
