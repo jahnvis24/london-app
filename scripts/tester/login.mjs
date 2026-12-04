@@ -16,8 +16,15 @@ const page = await context.newPage();
 await page.goto(url);
 console.log('Sign in with the tester account in the window that opened. Waiting up to 10 minutes...');
 
-// Signed in once the Supabase session appears in localStorage.
-await page.waitForFunction(() => Object.keys(localStorage).some(k => k.startsWith('sb-') && k.endsWith('-auth-token')), null, { timeout: 600000 });
+// Signed in once the Supabase session appears in localStorage. Polled from Node via
+// storageState: the app's Content-Security-Policy blocks page.waitForFunction (eval).
+const signedIn = async () => (await context.storageState()).origins
+  .some(o => o.localStorage.some(e => e.name.startsWith('sb-') && e.name.endsWith('-auth-token')));
+const deadline = Date.now() + 600000;
+while (!(await signedIn())) {
+  if (Date.now() > deadline) { console.log('Timed out waiting for sign-in.'); await browser.close(); process.exit(1); }
+  await new Promise(r => setTimeout(r, 1500));
+}
 await page.waitForTimeout(2000);
 const path = `.tester/auth-${host}.json`;
 await context.storageState({ path });
