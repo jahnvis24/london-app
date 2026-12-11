@@ -1222,7 +1222,10 @@ function FeedbackSheet({ screen, planId, result, onClose }) {
 }
 
 function ResultScreen({ planId, planSource, result, times, ans, onRestart, onNewPlan, dbVenues, onUpdateResult, onShare, onRate, onSchedule, scheduledDate, onCopyPlan, copyLabel, onSaveStop, isStopSaved }) {
-  const openStop = useContext(StopOpenCtx);
+  const stopCtx = useContext(StopOpenCtx) || {};
+  const openStop = stopCtx.open;
+  const saveStopFn = onSaveStop || stopCtx.save; // every plan: save a stop to your Saves
+  const stopSaved = isStopSaved || stopCtx.isSaved;
   const openStopCard = (stop) => { if (openStop) openStop(stop); else window.open(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(stop.name + " London")}`, "_blank"); };
   const readOnly = planSource === "shared_link"; // someone else's itinerary: copy and save, no editing
   const [view, setView] = useState("plan");
@@ -1461,6 +1464,11 @@ function ResultScreen({ planId, planSource, result, times, ans, onRestart, onNew
         </div>
       )}
       {view === "plan" && (
+        <div style={{ padding: "14px 22px 0" }}>
+          <button type="button" disabled={sharing} onClick={async () => { await ensureShared(); mpShare("whatsapp"); window.open(`https://wa.me/?text=${encodeURIComponent(`${result?.title ? result.title + ": a London itinerary" : "A London itinerary"} on Curated. See it here: ${shareLink}`)}`); }} style={{ width: "100%", minHeight: 44, borderRadius: 12, border: "1.5px solid #3A0B14", background: "transparent", color: "#3A0B14", fontFamily: "inherit", fontSize: 14, fontWeight: 700, cursor: "pointer", display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 8 }}><LineIcon name="chat" size={16} />Send on WhatsApp</button>
+        </div>
+      )}
+      {view === "plan" && (
         <div>
           <div className="stat-row">
             {[["stops", (result.stops || []).length], readOnly ? ["duration", (() => { const m = (t) => { const [h, mm] = String(t || "").split(":").map(Number); return h * 60 + (mm || 0); }; const d = m(times?.end) - m(times?.start); return d > 0 ? `${Math.round(d / 60)} hrs` : "–"; })()] : ["screened", "45+"], ["cost from", result.total_cost_estimate?.split("–")[0] || "?"]].map(([l, v], i) => (
@@ -1488,7 +1496,7 @@ function ResultScreen({ planId, planSource, result, times, ans, onRestart, onNew
                         <div style={{ fontFamily: "'Instrument Serif', Georgia, serif", fontSize: 19, lineHeight: 1.15, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{stop.name}</div>
                         <div style={{ fontSize: 12, color: "rgba(58,11,20,.55)", marginTop: 2, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{[stop.type && (String(stop.type).charAt(0).toUpperCase() + String(stop.type).slice(1)), stop.area && String(stop.area).split(/[/,(·–-]/)[0].trim(), stop.cost_estimate || stop.price_range].filter(Boolean).join(" · ")}</div>
                       </div>
-                      {readOnly && onSaveStop && <button onClick={(e) => { e.stopPropagation(); setSavedStops(prev => new Set(prev).add(idx)); onSaveStop(stop); }} aria-label={`Save ${stop.name}`} aria-pressed={savedStops.has(idx) || !!isStopSaved?.(stop)} style={{ border: "none", background: "none", fontSize: 22, minWidth: 44, minHeight: 44, cursor: "pointer", color: "#7A1E33", flexShrink: 0 }}>{savedStops.has(idx) || isStopSaved?.(stop) ? "♥" : "♡"}</button>}
+                      {saveStopFn && <button onClick={(e) => { e.stopPropagation(); setSavedStops(prev => new Set(prev).add(idx)); saveStopFn(stop); }} aria-label={`Save ${stop.name}`} aria-pressed={savedStops.has(idx) || !!stopSaved?.(stop)} style={{ border: "none", background: "none", fontSize: 22, minWidth: 44, minHeight: 44, cursor: "pointer", color: "#7A1E33", flexShrink: 0 }}>{savedStops.has(idx) || stopSaved?.(stop) ? "♥" : "♡"}</button>}
                       {!readOnly && <button onClick={(e) => { e.stopPropagation(); findAlternatives(idx); }} aria-label={`Swap ${stop.name}`} style={{ border: "none", background: "#3A0B14", color: "#BAD2E8", fontSize: 11, fontWeight: 700, cursor: "pointer", fontFamily: "inherit", padding: "5px 10px", borderRadius: 8, flexShrink: 0 }}>↻</button>}
                     </div>
                     {noSwapIdx === idx && <div role="status" style={{ fontSize: 12, color: "rgba(58,11,20,.6)", padding: "0 0 6px 58px" }}>No similar places within 1 km of here yet.</div>}
@@ -1551,7 +1559,7 @@ function ResultScreen({ planId, planSource, result, times, ans, onRestart, onNew
                       {stop.price_range && <span className="stop-pill">{stop.price_range}</span>}
                       {stop.area && <span className="stop-pill">{String(stop.area).split(/[/,(·–-]/)[0].trim() || stop.area}</span>}
                     </div>
-                    {readOnly && onSaveStop && <button onClick={() => { setSavedStops(prev => new Set(prev).add(idx)); onSaveStop(stop); }} aria-pressed={savedStops.has(idx) || !!isStopSaved?.(stop)} style={{ border: "1.5px solid #3A0B14", background: savedStops.has(idx) || isStopSaved?.(stop) ? "#3A0B14" : "transparent", color: savedStops.has(idx) || isStopSaved?.(stop) ? "#BAD2E8" : "#3A0B14", fontSize: 12, fontWeight: 700, cursor: "pointer", fontFamily: "inherit", padding: "0 14px", minHeight: 36, borderRadius: 18, flexShrink: 0, whiteSpace: "nowrap" }}>{savedStops.has(idx) || isStopSaved?.(stop) ? "♥ Saved" : "♡ Save"}</button>}
+                    {saveStopFn && <button onClick={() => { setSavedStops(prev => new Set(prev).add(idx)); saveStopFn(stop); }} aria-pressed={savedStops.has(idx) || !!stopSaved?.(stop)} style={{ border: "1.5px solid #3A0B14", background: savedStops.has(idx) || stopSaved?.(stop) ? "#3A0B14" : "transparent", color: savedStops.has(idx) || stopSaved?.(stop) ? "#BAD2E8" : "#3A0B14", fontSize: 12, fontWeight: 700, cursor: "pointer", fontFamily: "inherit", padding: "0 14px", minHeight: 36, borderRadius: 18, flexShrink: 0, whiteSpace: "nowrap" }}>{savedStops.has(idx) || stopSaved?.(stop) ? "♥ Saved" : "♡ Save"}</button>}
                     {!readOnly && <button onClick={() => findAlternatives(idx)} style={{ border: "none", background: "#3A0B14", color: "#BAD2E8", fontSize: 11, fontWeight: 700, cursor: "pointer", fontFamily: "inherit", padding: "5px 12px", borderRadius: 8, flexShrink: 0, whiteSpace: "nowrap" }}>↻ Swap</button>}
                   </div>
                 </div>
@@ -8039,7 +8047,7 @@ export default function App() {
   }, [user?.id, needsOnboarding]);
 
   if (sharedPlan) return (
-    <StopOpenCtx.Provider value={openStopSpot}>
+    <StopOpenCtx.Provider value={{ open: openStopSpot, save: user?.id ? saveStop : null, isSaved: isStopSaved }}>
       <style>{styles}</style>
       <div className="app">
         <div style={{ padding: "1rem 1.5rem 0" }}>
@@ -8073,7 +8081,7 @@ export default function App() {
   );
 
   return (
-    <StopOpenCtx.Provider value={openStopSpot}>
+    <StopOpenCtx.Provider value={{ open: openStopSpot, save: user?.id ? saveStop : null, isSaved: isStopSaved }}>
       <style>{styles}</style>
       <div className="app">
         <div className={"toast" + (toast.show ? " show" : "")}>{toast.msg}</div>
