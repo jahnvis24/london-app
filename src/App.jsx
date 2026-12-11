@@ -1566,8 +1566,16 @@ function ResultScreen({ planId, planSource, result, times, ans, onRestart, onNew
                 {noSwapIdx === idx && (
                   <div role="status" style={{ fontSize: 12, color: "rgba(58,11,20,.6)", padding: "6px 0 4px", marginLeft: 22 }}>No similar places within 1 km of here yet.</div>
                 )}
-                {stop.travel_to_next && idx < (result.stops || []).length - 1 && (
-                  <div style={{ fontSize: 11, fontWeight: 500, letterSpacing: "0.13em", textTransform: "uppercase", color: "#7A1E33", padding: "4px 0 10px", marginLeft: 22 }}>{stop.travel_to_next}</div>
+                {idx < (result.stops || []).length - 1 && (
+                  // A line (dot to dot) links each card to the next, with the travel time beside it.
+                  <div style={{ display: "flex", alignItems: "center", gap: 14, padding: "0 0 0 30px" }}>
+                    <div aria-hidden="true" style={{ display: "flex", flexDirection: "column", alignItems: "center", flex: "none" }}>
+                      <span style={{ width: 7, height: 7, borderRadius: 4, background: "#7A1E33" }} />
+                      <span style={{ width: 2, height: stop.travel_to_next ? 30 : 22, background: "rgba(122,30,51,.4)" }} />
+                      <span style={{ width: 7, height: 7, borderRadius: 4, background: "#7A1E33" }} />
+                    </div>
+                    {stop.travel_to_next && <div style={{ fontSize: 11, fontWeight: 500, letterSpacing: "0.13em", textTransform: "uppercase", color: "#7A1E33" }}>{stop.travel_to_next}</div>}
+                  </div>
                 )}
               </div>
             ))}
