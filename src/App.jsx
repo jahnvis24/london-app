@@ -1570,9 +1570,9 @@ function ResultScreen({ planId, planSource, result, times, ans, onRestart, onNew
                   // A line (dot to dot) links each card to the next, with the travel time beside it.
                   <div style={{ display: "flex", alignItems: "center", gap: 14, padding: "0 0 0 30px", marginTop: -14 }}>
                     <div aria-hidden="true" style={{ display: "flex", flexDirection: "column", alignItems: "center", flex: "none" }}>
-                      <span style={{ width: 13, height: 13, borderRadius: 7, background: "#BAD2E8", border: "2px solid #7A1E33", boxSizing: "border-box" }} />
-                      <span style={{ width: 5, height: stop.travel_to_next ? 28 : 20, background: "#BAD2E8", boxShadow: "0 0 0 1px rgba(122,30,51,.35)" }} />
-                      <span style={{ width: 13, height: 13, borderRadius: 7, background: "#BAD2E8", border: "2px solid #7A1E33", boxSizing: "border-box" }} />
+                      <span style={{ width: 10, height: 10, borderRadius: 5, background: "#7A1E33" }} />
+                      <span style={{ width: 3, height: stop.travel_to_next ? 28 : 20, background: "#7A1E33" }} />
+                      <span style={{ width: 10, height: 10, borderRadius: 5, background: "#7A1E33" }} />
                     </div>
                     {stop.travel_to_next && <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: "0.13em", textTransform: "uppercase", color: "#7A1E33" }}>{stop.travel_to_next}</div>}
                   </div>
