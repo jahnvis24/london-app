@@ -1503,7 +1503,7 @@ function ResultScreen({ planId, planSource, result, times, ans, onRestart, onNew
                     {stop.travel_to_next && !last && (
                       <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "2px 0 2px 20px" }}>
                         <div style={{ width: 2, alignSelf: "stretch", minHeight: 22, background: "rgba(122,30,51,.25)", borderRadius: 1 }} />
-                        <div style={{ fontSize: 11, fontWeight: 500, letterSpacing: "0.1em", textTransform: "uppercase", color: "#7A1E33" }}>{stop.travel_to_next}</div>
+                        <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: "0.1em", textTransform: "uppercase", color: "#7A1E33" }}>{stop.travel_to_next}</div>
                       </div>
                     )}
                   </div>
@@ -1574,7 +1574,7 @@ function ResultScreen({ planId, planSource, result, times, ans, onRestart, onNew
                       <span style={{ width: 2, height: stop.travel_to_next ? 30 : 22, background: "rgba(122,30,51,.4)" }} />
                       <span style={{ width: 7, height: 7, borderRadius: 4, background: "#7A1E33" }} />
                     </div>
-                    {stop.travel_to_next && <div style={{ fontSize: 11, fontWeight: 500, letterSpacing: "0.13em", textTransform: "uppercase", color: "#7A1E33" }}>{stop.travel_to_next}</div>}
+                    {stop.travel_to_next && <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: "0.13em", textTransform: "uppercase", color: "#7A1E33" }}>{stop.travel_to_next}</div>}
                   </div>
                 )}
               </div>
