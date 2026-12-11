@@ -1568,7 +1568,7 @@ function ResultScreen({ planId, planSource, result, times, ans, onRestart, onNew
                 )}
                 {idx < (result.stops || []).length - 1 && (
                   // A line (dot to dot) links each card to the next, with the travel time beside it.
-                  <div style={{ display: "flex", alignItems: "center", gap: 14, padding: "0 0 0 30px" }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: 14, padding: "0 0 0 30px", marginTop: -14 }}>
                     <div aria-hidden="true" style={{ display: "flex", flexDirection: "column", alignItems: "center", flex: "none" }}>
                       <span style={{ width: 7, height: 7, borderRadius: 4, background: "#7A1E33" }} />
                       <span style={{ width: 2, height: stop.travel_to_next ? 30 : 22, background: "rgba(122,30,51,.4)" }} />
