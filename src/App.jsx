@@ -1559,7 +1559,7 @@ function ResultScreen({ planId, planSource, result, times, ans, onRestart, onNew
                       {stop.price_range && <span className="stop-pill">{stop.price_range}</span>}
                       {stop.area && <span className="stop-pill">{String(stop.area).split(/[/,(·–-]/)[0].trim() || stop.area}</span>}
                     </div>
-                    {saveStopFn && <button onClick={() => { setSavedStops(prev => new Set(prev).add(idx)); saveStopFn(stop); }} aria-pressed={savedStops.has(idx) || !!stopSaved?.(stop)} style={{ border: "1.5px solid #3A0B14", background: savedStops.has(idx) || stopSaved?.(stop) ? "#3A0B14" : "transparent", color: savedStops.has(idx) || stopSaved?.(stop) ? "#BAD2E8" : "#3A0B14", fontSize: 12, fontWeight: 700, cursor: "pointer", fontFamily: "inherit", padding: "0 14px", minHeight: 36, borderRadius: 18, flexShrink: 0, whiteSpace: "nowrap" }}>{savedStops.has(idx) || stopSaved?.(stop) ? "♥ Saved" : "♡ Save"}</button>}
+                    {saveStopFn && <button onClick={() => { setSavedStops(prev => new Set(prev).add(idx)); saveStopFn(stop); }} aria-pressed={savedStops.has(idx) || !!stopSaved?.(stop)} style={{ border: "1.5px solid #3A0B14", background: savedStops.has(idx) || stopSaved?.(stop) ? "#3A0B14" : "transparent", color: savedStops.has(idx) || stopSaved?.(stop) ? "#BAD2E8" : "#3A0B14", fontSize: 12, fontWeight: 700, cursor: "pointer", fontFamily: "inherit", padding: "0 14px", minHeight: 36, borderRadius: 18, flexShrink: 0, whiteSpace: "nowrap", marginRight: 8, marginLeft: "auto" }}>{savedStops.has(idx) || stopSaved?.(stop) ? "♥ Saved" : "♡ Save"}</button>}
                     {!readOnly && <button onClick={() => findAlternatives(idx)} style={{ border: "none", background: "#3A0B14", color: "#BAD2E8", fontSize: 11, fontWeight: 700, cursor: "pointer", fontFamily: "inherit", padding: "5px 12px", borderRadius: 8, flexShrink: 0, whiteSpace: "nowrap" }}>↻ Swap</button>}
                   </div>
                 </div>
@@ -2142,22 +2142,31 @@ function GuideScreen({ g, onClose, onSave, onUnsave, onOpenSpot }) {
       <ol style={{ listStyle: "none", margin: 0, padding: "0 22px 60px" }}>
         {g.places.map((p, i) => {
           const v = p.v, on = isSaved(v);
-          const meta = [capWord(v.category), shortArea(v.area), PRICE_SIGNS[v.google_price_level] || null].filter(Boolean).join(" · ");
+          const area = shortArea(v.area);
+          const price = PRICE_SIGNS[v.google_price_level] || null;
           return (
-            <li key={v.id} style={{ display: "flex", alignItems: "center", gap: 12, padding: "12px 0", borderBottom: "1px solid rgba(58,11,20,.08)" }}>
-              <div onClick={() => onOpenSpot(v, i)} style={{ display: "flex", alignItems: "center", gap: 12, flex: 1, minWidth: 0, cursor: "pointer" }}>
-                <div style={{ width: 22, flex: "none", fontSize: 13, fontWeight: 700, color: "#7A1E33", textAlign: "center" }}>{i + 1}</div>
-                <div style={{ width: 72, height: 72, flex: "none", borderRadius: 12, overflow: "hidden", background: "#F1EDE4" }}>
-                  {v.photo_url && <img src={v.photo_url} alt="" loading="lazy" style={{ width: "100%", height: "100%", objectFit: "cover" }} />}
+            <li key={v.id} style={{ marginBottom: 18, borderRadius: 14, overflow: "hidden", background: "#fff", border: "1px solid rgba(58,11,20,.08)", boxShadow: "0 1px 3px rgba(58,11,20,.06)" }}>
+              <div onClick={() => onOpenSpot(v, i)} style={{ cursor: "pointer" }}>
+                <div style={{ position: "relative", height: 200, background: "#F1EDE4" }}>
+                  {v.photo_url && <img src={v.photo_url} alt="" loading="lazy" decoding="async" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />}
+                  <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: "55%", background: "linear-gradient(rgba(58,11,20,0), rgba(58,11,20,.78))" }} />
+                  <span style={{ position: "absolute", top: 12, left: 12, width: 32, height: 32, borderRadius: 16, background: "rgba(250,247,242,.9)", color: "#7A1E33", fontSize: 14, fontWeight: 700, display: "flex", alignItems: "center", justifyContent: "center" }}>{i + 1}</span>
+                  <div style={{ position: "absolute", left: 14, right: 14, bottom: 12, display: "flex", alignItems: "center", gap: 6, fontSize: 12, letterSpacing: "0.06em", textTransform: "uppercase", color: "#FAF7F2" }}>
+                    <span style={{ fontWeight: 700 }}>{capWord(v.category)}</span>
+                    {v.google_rating && <><span>·</span><span style={{ fontWeight: 700 }}>★ {parseFloat(v.google_rating).toFixed(1)}</span></>}
+                  </div>
                 </div>
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ fontFamily: "'Instrument Serif', Georgia, serif", fontSize: 20, lineHeight: 1.15 }}>{v.name}</div>
-                  {meta && <div style={{ fontSize: 12, color: "rgba(58,11,20,.55)", marginTop: 2 }}>{meta}</div>}
-                  {p.note && <div style={{ fontSize: 13, color: "rgba(58,11,20,.75)", marginTop: 4, lineHeight: 1.35 }}>{p.note}</div>}
+                <div style={{ padding: "12px 16px 6px" }}>
+                  <div style={{ fontFamily: "'Instrument Serif', Georgia, serif", fontSize: 24, lineHeight: 1.1 }}>{v.name}</div>
+                  {p.note && <div style={{ fontSize: 14, color: "rgba(58,11,20,.65)", marginTop: 6, lineHeight: 1.4 }}>{p.note}</div>}
                 </div>
               </div>
-              <button type="button" onClick={() => toggle(p, i)} aria-label={on ? `Remove ${v.name} from saves` : `Save ${v.name}`} aria-pressed={on}
-                style={{ flex: "none", width: 44, height: 44, borderRadius: 22, border: "none", background: on ? "#7A1E33" : "#F1EDE4", color: on ? "#FAF7F2" : "#7A1E33", fontSize: 18, cursor: "pointer" }}>{on ? "♥" : "♡"}</button>
+              <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "10px 16px 14px", borderTop: "1px solid rgba(58,11,20,.06)", marginTop: 8 }}>
+                {price && <span style={{ padding: "4px 10px", borderRadius: 8, background: "#BAD2E8", fontSize: 12, fontWeight: 600, color: "#3A0B14" }}>{price}</span>}
+                {area && <span style={{ padding: "4px 10px", borderRadius: 8, background: "#BAD2E8", fontSize: 12, fontWeight: 600, color: "#3A0B14" }}>{area}</span>}
+                <button type="button" onClick={() => toggle(p, i)} aria-label={on ? `Remove ${v.name} from saves` : `Save ${v.name}`} aria-pressed={on}
+                  style={{ marginLeft: "auto", minHeight: 40, padding: "0 16px", borderRadius: 20, border: "1.5px solid #3A0B14", background: on ? "#3A0B14" : "transparent", color: on ? "#BAD2E8" : "#3A0B14", fontFamily: "inherit", fontSize: 13, fontWeight: 700, cursor: "pointer", whiteSpace: "nowrap" }}>{on ? "♥ Saved" : "♡ Save"}</button>
+              </div>
             </li>
           );
         })}
