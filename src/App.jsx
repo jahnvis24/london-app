@@ -1,4 +1,4 @@
-import { Fragment, useState, useEffect, useRef } from "react";
+import { Fragment, createContext, useContext, useState, useEffect, useRef } from "react";
 import { createClient } from "@supabase/supabase-js";
 import { mp, mpIdentify, mpReset, mpSetInternal, hasLoggedInBefore, rememberLoggedIn, deviceType, utm, acquisitionSource, saveType, rememberShareOpen, shareConversion } from "./analytics.js";
 
@@ -388,6 +388,8 @@ const PREF_OPTIONS = ["Restaurants", "Bars", "Hidden gems", "Outdoor", "Culture"
 // Admin is now a database flag (profiles.is_admin) checked by RLS and the API
 // routes, not an email comparison in client code.
 
+// Lets a plan open a stop as a venue card (SpotDetail) instead of leaving for Google Maps.
+const StopOpenCtx = createContext(null);
 function generateId() { return Math.random().toString(36).slice(2, 8).toUpperCase(); }
 
 // Share links are only as private as their id. Math.random() is not a CSPRNG and
@@ -1219,10 +1221,15 @@ function FeedbackSheet({ screen, planId, result, onClose }) {
   );
 }
 
-function ResultScreen({ planId, planSource, result, times, ans, onRestart, onNewPlan, dbVenues, onUpdateResult, onShare, onRate, onSchedule, scheduledDate }) {
+function ResultScreen({ planId, planSource, result, times, ans, onRestart, onNewPlan, dbVenues, onUpdateResult, onShare, onRate, onSchedule, scheduledDate, onCopyPlan, copyLabel, onSaveStop, isStopSaved }) {
+  const openStop = useContext(StopOpenCtx);
+  const openStopCard = (stop) => { if (openStop) openStop(stop); else window.open(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(stop.name + " London")}`, "_blank"); };
+  const readOnly = planSource === "shared_link"; // someone else's itinerary: copy and save, no editing
   const [view, setView] = useState("plan");
   const [feedbackOpen, setFeedbackOpen] = useState(false);
-  const [shareId] = useState(generateShareToken);
+  const [shareId] = useState(() => (planSource === "shared_link" && planId) ? planId : generateShareToken());
+  const [copyState, setCopyState] = useState("idle"); // idle | done
+  const [savedStops, setSavedStops] = useState(() => new Set());
   const [copied, setCopied] = useState(false);
   const [sharing, setSharing] = useState(false);
   const mpEdits = useRef(0);
@@ -1238,6 +1245,7 @@ function ResultScreen({ planId, planSource, result, times, ans, onRestart, onNew
   // Persist the plan so anyone with the link can view it. `owner` is required by
   // RLS now, so only the creator can overwrite a share once it exists.
   async function ensureShared() {
+    if (readOnly) return shareId; // already a shared plan; viewers can't overwrite it
     setSharing(true);
     try {
       const uid = (await supabase.auth.getUser()).data?.user?.id || null;
@@ -1426,14 +1434,14 @@ function ResultScreen({ planId, planSource, result, times, ans, onRestart, onNew
   return (
     <div>
       <div className="result-hero">
-        <div className="result-eyebrow">✦ Your curated plan</div>
+        <div className="result-eyebrow">{readOnly ? "✦ Curated itinerary" : "✦ Your curated plan"}</div>
         <div className="result-title">{result.title}</div>
         <div className="result-tagline">{result.tagline}</div>
         {result._fewerStops && <div style={{ fontSize: 12, color: "rgba(58,11,20,.45)", marginTop: 4 }}>{result._fewerStops}</div>}
         <div className="result-meta">
           <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}><LineIcon name="pound" size={13} />{result.total_cost_estimate}</span>
           <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}><LineIcon name="clock" size={13} />{times.start}–{times.end}</span>
-          <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}><LineIcon name="pin" size={13} />{(ans.area || "").replace(/_/g, " ")}</span>
+          {(ans.area || "") && <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}><LineIcon name="pin" size={13} />{(ans.area || "").replace(/_/g, " ")}</span>}
         </div>
         <div className="vibe-pills">
           {Object.entries(result.vibe_scores || {}).map(([k, v]) => <div key={k} className="vibe-pill">{k} {v}/10</div>)}
@@ -1446,10 +1454,16 @@ function ResultScreen({ planId, planSource, result, times, ans, onRestart, onNew
           </button>
         ))}
       </div>
+      {view === "plan" && readOnly && onCopyPlan && (
+        <div style={{ padding: "14px 22px 0" }}>
+          <button type="button" disabled={copyState === "done"} onClick={async () => { const ok = await onCopyPlan(); if (ok) setCopyState("done"); }} style={{ width: "100%", minHeight: 48, borderRadius: 12, border: "none", background: copyState === "done" ? "#DCEFE6" : "#3A0B14", color: copyState === "done" ? "#3A0B14" : "#BAD2E8", fontFamily: "inherit", fontSize: 15, fontWeight: 700, cursor: "pointer" }}>{copyState === "done" ? "✓ Copied to your plans" : (copyLabel || "Copy to my plans")}</button>
+          <div style={{ fontSize: 12, color: "rgba(58,11,20,.55)", textAlign: "center", marginTop: 8 }}>Edit it, swap stops and pick your own date. Or save single places with the heart.</div>
+        </div>
+      )}
       {view === "plan" && (
         <div>
           <div className="stat-row">
-            {[["stops", (result.stops || []).length], ["screened", "45+"], ["cost from", result.total_cost_estimate?.split("–")[0] || "?"]].map(([l, v], i) => (
+            {[["stops", (result.stops || []).length], readOnly ? ["duration", (() => { const m = (t) => { const [h, mm] = String(t || "").split(":").map(Number); return h * 60 + (mm || 0); }; const d = m(times?.end) - m(times?.start); return d > 0 ? `${Math.round(d / 60)} hrs` : "–"; })()] : ["screened", "45+"], ["cost from", result.total_cost_estimate?.split("–")[0] || "?"]].map(([l, v], i) => (
               <div key={i} className="stat"><div className="stat-val">{v}</div><div className="stat-lbl">{l}</div></div>
             ))}
           </div>
@@ -1465,7 +1479,7 @@ function ResultScreen({ planId, planSource, result, times, ans, onRestart, onNew
                 const last = idx === (result.stops || []).length - 1;
                 return (
                   <div key={idx + "-" + stop.name}>
-                    <div onClick={() => window.open(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(stop.name + " London")}`, "_blank")} style={{ display: "flex", alignItems: "center", gap: 12, padding: "12px 0", cursor: "pointer", borderBottom: last || stop.travel_to_next ? "none" : "1px solid rgba(58,11,20,.1)" }}>
+                    <div onClick={() => openStopCard(stop)} style={{ display: "flex", alignItems: "center", gap: 12, padding: "12px 0", cursor: "pointer", borderBottom: last || stop.travel_to_next ? "none" : "1px solid rgba(58,11,20,.1)" }}>
                       <div style={{ width: 46, flexShrink: 0, fontSize: 13, fontWeight: 700, color: "#7A1E33" }}>{stop.time}</div>
                       <div style={{ width: 52, height: 52, borderRadius: 10, overflow: "hidden", flexShrink: 0, background: "#F1EDE4", display: "flex", alignItems: "center", justifyContent: "center" }}>
                         {photo ? <img src={photo} alt="" loading="lazy" style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : <LineIcon name={stopIconName(stop.type)} size={20} color="#7A1E33" />}
@@ -1474,7 +1488,8 @@ function ResultScreen({ planId, planSource, result, times, ans, onRestart, onNew
                         <div style={{ fontFamily: "'Instrument Serif', Georgia, serif", fontSize: 19, lineHeight: 1.15, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{stop.name}</div>
                         <div style={{ fontSize: 12, color: "rgba(58,11,20,.55)", marginTop: 2, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{[stop.type && (String(stop.type).charAt(0).toUpperCase() + String(stop.type).slice(1)), stop.area && String(stop.area).split(/[/,(·–-]/)[0].trim(), stop.cost_estimate || stop.price_range].filter(Boolean).join(" · ")}</div>
                       </div>
-                      <button onClick={(e) => { e.stopPropagation(); findAlternatives(idx); }} aria-label={`Swap ${stop.name}`} style={{ border: "none", background: "#3A0B14", color: "#BAD2E8", fontSize: 11, fontWeight: 700, cursor: "pointer", fontFamily: "inherit", padding: "5px 10px", borderRadius: 8, flexShrink: 0 }}>↻</button>
+                      {readOnly && onSaveStop && <button onClick={(e) => { e.stopPropagation(); setSavedStops(prev => new Set(prev).add(idx)); onSaveStop(stop); }} aria-label={`Save ${stop.name}`} aria-pressed={savedStops.has(idx) || !!isStopSaved?.(stop)} style={{ border: "none", background: "none", fontSize: 22, minWidth: 44, minHeight: 44, cursor: "pointer", color: "#7A1E33", flexShrink: 0 }}>{savedStops.has(idx) || isStopSaved?.(stop) ? "♥" : "♡"}</button>}
+                      {!readOnly && <button onClick={(e) => { e.stopPropagation(); findAlternatives(idx); }} aria-label={`Swap ${stop.name}`} style={{ border: "none", background: "#3A0B14", color: "#BAD2E8", fontSize: 11, fontWeight: 700, cursor: "pointer", fontFamily: "inherit", padding: "5px 10px", borderRadius: 8, flexShrink: 0 }}>↻</button>}
                     </div>
                     {noSwapIdx === idx && <div role="status" style={{ fontSize: 12, color: "rgba(58,11,20,.6)", padding: "0 0 6px 58px" }}>No similar places within 1 km of here yet.</div>}
                     {stop.travel_to_next && !last && (
@@ -1493,7 +1508,7 @@ function ResultScreen({ planId, planSource, result, times, ans, onRestart, onNew
               <div key={idx + "-" + stop.name}>
                 <div className="stop" style={{ animation: swappingIdx === idx ? "cardSwap 0.25s ease" : undefined }}>
                   {(() => {
-                    const open = () => window.open(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(stop.name + " London")}`, "_blank");
+                    const open = () => openStopCard(stop);
                     const photo = stop.photo_url || (dbVenues || []).find(x => x.name && x.name.toLowerCase() === String(stop.name || "").toLowerCase())?.photo_url;
                     const rating = stop.google_rating && <span style={{ display: "inline-flex", alignItems: "center", gap: 3, fontWeight: 700 }}><svg width="11" height="11" viewBox="0 0 24 24" aria-hidden="true"><path d={LINE_ICONS.star} fill={photo ? "#BAD2E8" : "#7A1E33"} /></svg>{stop.google_rating}</span>;
                     if (photo) return (
@@ -1536,7 +1551,8 @@ function ResultScreen({ planId, planSource, result, times, ans, onRestart, onNew
                       {stop.price_range && <span className="stop-pill">{stop.price_range}</span>}
                       {stop.area && <span className="stop-pill">{String(stop.area).split(/[/,(·–-]/)[0].trim() || stop.area}</span>}
                     </div>
-                    <button onClick={() => findAlternatives(idx)} style={{ border: "none", background: "#3A0B14", color: "#BAD2E8", fontSize: 11, fontWeight: 700, cursor: "pointer", fontFamily: "inherit", padding: "5px 12px", borderRadius: 8, flexShrink: 0, whiteSpace: "nowrap" }}>↻ Swap</button>
+                    {readOnly && onSaveStop && <button onClick={() => { setSavedStops(prev => new Set(prev).add(idx)); onSaveStop(stop); }} aria-pressed={savedStops.has(idx) || !!isStopSaved?.(stop)} style={{ border: "1.5px solid #3A0B14", background: savedStops.has(idx) || isStopSaved?.(stop) ? "#3A0B14" : "transparent", color: savedStops.has(idx) || isStopSaved?.(stop) ? "#BAD2E8" : "#3A0B14", fontSize: 12, fontWeight: 700, cursor: "pointer", fontFamily: "inherit", padding: "0 14px", minHeight: 36, borderRadius: 18, flexShrink: 0, whiteSpace: "nowrap" }}>{savedStops.has(idx) || isStopSaved?.(stop) ? "♥ Saved" : "♡ Save"}</button>}
+                    {!readOnly && <button onClick={() => findAlternatives(idx)} style={{ border: "none", background: "#3A0B14", color: "#BAD2E8", fontSize: 11, fontWeight: 700, cursor: "pointer", fontFamily: "inherit", padding: "5px 12px", borderRadius: 8, flexShrink: 0, whiteSpace: "nowrap" }}>↻ Swap</button>}
                   </div>
                 </div>
                 {noSwapIdx === idx && (
@@ -1573,7 +1589,7 @@ function ResultScreen({ planId, planSource, result, times, ans, onRestart, onNew
               <button className="btn-outline" style={{ marginTop: 0 }} disabled={sharing} onClick={async () => { await ensureShared(); navigator.clipboard?.writeText(shareLink); mpShare("web_link"); setCopied(true); setTimeout(() => setCopied(false), 2000); }}>
                 <LineIcon name="link" size={15} />{copied ? "Copied" : "Copy link"}
               </button>
-              <button className="btn-outline" style={{ marginTop: 0 }} disabled={sharing} onClick={async () => { await ensureShared(); mpShare("other"); window.open(`https://wa.me/?text=${encodeURIComponent(`Check out this Curated plan: ${shareLink}`)}`); }}>
+              <button className="btn-outline" style={{ marginTop: 0 }} disabled={sharing} onClick={async () => { await ensureShared(); mpShare("other"); window.open(`https://wa.me/?text=${encodeURIComponent(`${result?.title ? result.title + ": a London itinerary" : "A London itinerary"} on Curated. See it here: ${shareLink}`)}`); }}>
                 <LineIcon name="chat" size={15} />WhatsApp
               </button>
               {onShare && <button className="btn-outline" style={{ marginTop: 0 }} onClick={() => onShare({ kind: "plan", title: result?.title || "An itinerary", payload: { plan: result, times } })}><LineIcon name="user" size={15} />A friend</button>}
@@ -7982,16 +7998,57 @@ export default function App() {
     return () => clearTimeout(t);
   }, [user?.id, needsOnboarding]);
 
+  // Copy a shared/featured itinerary into the viewer's own plans. Signed-out viewers are
+  // sent to sign in and the copy is made as soon as they are (cl_pending_copy).
+  async function insertCopiedPlan(sharedId, plan, planTimes) {
+    const newPlan = { result: plan, times: planTimes || times, ans: { copied_from: sharedId }, savedAt: new Date().toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" }), createdAt: Date.now(), id: generateId() };
+    const { error } = await supabase.from("plans").insert({ id: newPlan.id, user_id: user.id, result: newPlan.result, ans: newPlan.ans, times: newPlan.times, saved_at: newPlan.savedAt, created_at: newPlan.createdAt });
+    if (error) { console.warn("plans:", error.message); return false; }
+    setPlans(prev => [newPlan, ...prev]);
+    mp("plan_copied", { shared_plan_id: sharedId, plan_stops: (plan?.stops || []).length });
+    return true;
+  }
+  async function copySharedPlan() {
+    const sp = sharedPlan; if (!sp) return false;
+    if (!user?.id) { try { localStorage.setItem("cl_pending_copy", sp.id); } catch { /* storage blocked */ } setSharedPlan(null); window.history.replaceState({}, "", "/"); return false; }
+    const ok = await insertCopiedPlan(sp.id, sp.plan, sp.times);
+    if (ok) setTimeout(() => { setSharedPlan(null); window.history.replaceState({}, "", "/"); setActiveTab("plans"); }, 1300);
+    return ok;
+  }
+  const openStopSpot = (stop) => {
+    const v = (dbVenues || []).find(x => (stop.google_place_id && x.google_place_id === stop.google_place_id) || (x.name && String(x.name).toLowerCase() === String(stop.name || "").toLowerCase()));
+    mpDiscoverCtx = { surface: "plan_stop", position: 0 };
+    setDiscoverSpot(v || { id: "stop-" + stop.name, name: stop.name, area: stop.area, category: stop.type, lat: stop.lat, lng: stop.lng, photo_url: stop.photo_url, comment: stop.hook, google_place_id: stop.google_place_id || null, google_rating: stop.google_rating, price: stop.price_range, booking: stop.booking });
+  };
+  const stopVenue = (stop) => (dbVenues || []).find(v => (stop.google_place_id && v.google_place_id === stop.google_place_id) || (v.name && String(v.name).toLowerCase() === String(stop.name || "").toLowerCase()));
+  const isStopSaved = (stop) => { const v = stopVenue(stop); return !!(v && savedKeys?.size && savedKeys.has(feedKey(v))); };
+  function saveStop(stop) {
+    const v = stopVenue(stop) || { name: stop.name, area: stop.area, category: stop.type, lat: stop.lat, lng: stop.lng, photo_url: stop.photo_url, comment: stop.hook, google_place_id: stop.google_place_id || null };
+    saveDiscoverSpot(v, { surface: "shared_plan", position: 0, method: "tap_save" });
+  }
+  useEffect(() => {
+    if (!user?.id || needsOnboarding) return;
+    let id = null; try { id = localStorage.getItem("cl_pending_copy"); } catch { /* storage blocked */ }
+    if (!id) return;
+    try { localStorage.removeItem("cl_pending_copy"); } catch { /* storage blocked */ }
+    supabase.from("shared_plans").select("plan,times").eq("id", id).single().then(async ({ data }) => {
+      if (!data?.plan) return;
+      if (await insertCopiedPlan(id, data.plan, data.times)) { setActiveTab("plans"); showToast("Copied to your plans"); }
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.id, needsOnboarding]);
+
   if (sharedPlan) return (
-    <>
+    <StopOpenCtx.Provider value={openStopSpot}>
       <style>{styles}</style>
       <div className="app">
         <div style={{ padding: "1rem 1.5rem 0" }}>
           <button className="btn-outline" style={{ marginTop: 0 }} onClick={() => { setSharedPlan(null); window.history.replaceState({}, "", "/"); }}>← Close shared plan</button>
         </div>
-        <ResultScreen planId={sharedPlan.id} planSource="shared_link" result={sharedPlan.plan} times={sharedPlan.times || times} ans={{}} onRestart={() => { setSharedPlan(null); window.history.replaceState({}, "", "/"); }} onNewPlan={() => { setSharedPlan(null); window.history.replaceState({}, "", "/"); }} dbVenues={dbVenues} onUpdateResult={() => {}} />
+        <ResultScreen planId={sharedPlan.id} planSource="shared_link" result={sharedPlan.plan} times={sharedPlan.times || times} ans={{}} onRestart={() => { setSharedPlan(null); window.history.replaceState({}, "", "/"); }} onNewPlan={() => { setSharedPlan(null); window.history.replaceState({}, "", "/"); }} dbVenues={dbVenues} onUpdateResult={() => {}} onCopyPlan={copySharedPlan} copyLabel={user?.id ? "Copy to my plans" : "Sign in to copy to your plans"} onSaveStop={user?.id ? saveStop : undefined} isStopSaved={isStopSaved} />
       </div>
-    </>
+      {discoverSpot && <SpotDetail spot={discoverSpot} onClose={() => setDiscoverSpot(null)} user={user} onSaveToBoard={() => saveDiscoverSpot(discoverSpot)} savedToBoard={savedKeys.has(feedKey(discoverSpot))} onMakePlan={() => setDiscoverSpot(null)} />}
+    </StopOpenCtx.Provider>
   );
 
   if (authLoading) return (
@@ -8016,7 +8073,7 @@ export default function App() {
   );
 
   return (
-    <>
+    <StopOpenCtx.Provider value={openStopSpot}>
       <style>{styles}</style>
       <div className="app">
         <div className={"toast" + (toast.show ? " show" : "")}>{toast.msg}</div>
@@ -8125,6 +8182,6 @@ export default function App() {
           />
         )}
       </div>
-    </>
+    </StopOpenCtx.Provider>
   );
 }
