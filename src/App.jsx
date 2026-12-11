@@ -1967,17 +1967,31 @@ async function loadGuides() {
   })).filter(g => g.places.length >= 3);
 }
 
-function GuideCard({ g, onOpen }) {
+// Featured itineraries: shared_plans rows an admin has featured (featured_at set,
+// migrations/2026-12-11_featured-itineraries.sql). Resolves to [] if the column
+// doesn't exist yet, so the cards simply stay hidden.
+async function loadItineraries() {
+  const { data, error } = await supabase.from("shared_plans").select("id, title, plan, featured_sort")
+    .not("featured_at", "is", null).order("featured_sort").order("featured_at", { ascending: false }).limit(12);
+  if (error || !data?.length) return [];
+  return data.map(r => {
+    const stops = r.plan?.stops || [];
+    return { id: r.id, title: r.title || r.plan?.title || "Itinerary", tint: "#DCEFE6", curator: "",
+      places: stops.map(st => ({ v: { photo_url: st.photo_url, name: st.name } })), cover_photo_url: stops.find(st => st.photo_url)?.photo_url || null };
+  }).filter(it => it.places.length >= 2);
+}
+
+function GuideCard({ g, onOpen, badge = "Guide", unit = "places" }) {
   const cover = guideCover(g);
   return (
-    <button type="button" onClick={onOpen} aria-label={`${g.title}, ${g.curator ? `guide by ${g.curator}, ` : ""}${g.places.length} places`}
+    <button type="button" onClick={onOpen} aria-label={`${g.title}, ${badge.toLowerCase()}${g.curator ? ` by ${g.curator}` : ""}, ${g.places.length} ${unit}`}
       style={{ flex: "none", width: 280, height: 350, position: "relative", overflow: "hidden", borderRadius: 14, background: g.tint, padding: 0, border: "none", textAlign: "left", cursor: "pointer", scrollSnapAlign: "start", fontFamily: "inherit" }}>
       {cover && <img src={cover} alt="" loading="lazy" decoding="async" onLoad={e => { e.currentTarget.style.opacity = 1; }} style={{ width: "100%", height: "100%", objectFit: "cover", display: "block", opacity: 0, transition: "opacity .3s ease" }} />}
       <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: "62%", background: "linear-gradient(rgba(58,11,20,0), rgba(58,11,20,.85))", pointerEvents: "none" }} />
-      <div style={{ position: "absolute", top: 12, left: 12, padding: "5px 10px", borderRadius: 8, background: "#7A1E33", color: "#BAD2E8", fontSize: 11, fontWeight: 700, letterSpacing: "0.12em", textTransform: "uppercase" }}>Guide</div>
+      <div style={{ position: "absolute", top: 12, left: 12, padding: "5px 10px", borderRadius: 8, background: "#7A1E33", color: "#BAD2E8", fontSize: 11, fontWeight: 700, letterSpacing: "0.12em", textTransform: "uppercase" }}>{badge}</div>
       <div style={{ position: "absolute", left: 14, right: 14, bottom: 14, pointerEvents: "none" }}>
         <div style={{ fontFamily: "'Instrument Serif', Georgia, serif", fontSize: 30, lineHeight: 1.05, color: "#FAF7F2", display: "-webkit-box", WebkitLineClamp: 3, WebkitBoxOrient: "vertical", overflow: "hidden" }}>{g.title}</div>
-        <div style={{ fontSize: 11, fontWeight: 600, letterSpacing: "0.08em", textTransform: "uppercase", color: "#E9E4DA", marginTop: 6 }}>{g.curator ? `By ${g.curator} · ` : ""}{g.places.length} places</div>
+        <div style={{ fontSize: 11, fontWeight: 600, letterSpacing: "0.08em", textTransform: "uppercase", color: "#E9E4DA", marginTop: 6 }}>{g.curator ? `By ${g.curator} · ` : ""}{g.places.length} {unit}</div>
       </div>
     </button>
   );
@@ -2151,6 +2165,8 @@ function DiscoverScreen({ preferences, dbVenues: allVenues, onStart, onOpenSpot,
   const [swipeDeck, setSwipeDeck] = useState(false);
   const [guides, setGuides] = useState(null); // null while loading
   const [openGuide, setOpenGuide] = useState(null);
+  const [itins, setItins] = useState([]);
+  useEffect(() => { let alive = true; loadItineraries().then(l => { if (alive) setItins(l); }); return () => { alive = false; }; }, []);
   useEffect(() => {
     let alive = true;
     loadGuides().then(list => {
@@ -2264,11 +2280,12 @@ function DiscoverScreen({ preferences, dbVenues: allVenues, onStart, onOpenSpot,
     <div aria-hidden="true" style={{ display: "flex", gap: 12, padding: "0 22px 32px", overflow: "hidden" }}>
       {[0, 1].map(k => <div key={k} style={{ flex: "none", width: 280, height: 350, borderRadius: 14, background: "#F1EDE4" }} />)}
     </div>
-  ) : shownGuides.length ? (
+  ) : (shownGuides.length || itins.length) ? (
     <div>
-      <div style={{ padding: "0 22px 12px", fontFamily: "'Instrument Serif', Georgia, serif", fontSize: 26, lineHeight: 1.1 }}>Guides</div>
+      <div style={{ padding: "0 22px 12px", fontFamily: "'Instrument Serif', Georgia, serif", fontSize: 26, lineHeight: 1.1 }}>{itins.length ? "Guides & itineraries" : "Guides"}</div>
       <div style={{ display: "flex", gap: 12, padding: "0 22px 32px", overflowX: "auto", scrollbarWidth: "none", scrollSnapType: "x mandatory", scrollPaddingInline: 22 }}>
         {shownGuides.map((g, i) => <GuideCard key={g.id} g={g} onOpen={() => { setOpenGuide(g); mp("guide_opened", { guide_id: g.id, position: i }); }} />)}
+        {itins.map((it, i) => <GuideCard key={it.id} g={it} badge="Itinerary" unit="stops" onOpen={() => { mp("itinerary_opened", { plan_id: it.id, position: i }); window.location.assign(`/?plan=${encodeURIComponent(it.id)}`); }} />)}
         <div aria-hidden="true" style={{ flex: "none", width: 10 }} />
       </div>
     </div>
