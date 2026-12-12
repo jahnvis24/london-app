@@ -30,6 +30,7 @@ by default without being asked again.
 - The **cuRATED.** logo sits top right in the brand colours (cu dark maroon, RATED maroon
   #7A1E33, pale-blue #BAD2E8 dot). **Never recolour it** (a white version was rejected). A cream
   pill sits behind it so it reads over the photo.
+- **No dynamic island / notch bar** on the phone frame. It covered the faces on celebrity guide covers and the owner asked for it removed.
 - Hide Save / Saved / "Save the other N" / "View on map" / back / share buttons, so more cards fit.
 - Show the cover, title, description and the first one or two cards. About 3 itinerary cards
   fit on screen.

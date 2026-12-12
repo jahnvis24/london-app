@@ -50,7 +50,6 @@ const html = `<html><body style="margin:0;width:1080px;height:1350px;background:
   <div style="position:absolute;right:-6px;top:330px;width:6px;height:150px;border-radius:0 3px 3px 0;background:#2b2b2e"></div>
   <div style="position:relative;width:568px;height:1220px;border-radius:88px;overflow:hidden;background:#FAF7F2">
     <img src="file://${shot}" style="width:568px;height:1230px;display:block;object-fit:cover;object-position:top">
-    <div style="position:absolute;top:22px;left:50%;transform:translateX(-50%);width:168px;height:48px;border-radius:24px;background:#000"></div>
   </div>
 </div></body></html>`;
 const htmlPath = join(tmp, 'phone.html');
