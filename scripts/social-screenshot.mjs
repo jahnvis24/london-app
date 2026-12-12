@@ -29,8 +29,8 @@ await page.waitForTimeout(6000);
 // Hide chrome (back/share buttons, tab bar, save buttons, plan buttons). Keep the cards.
 await page.addStyleTag({ content: 'button[aria-label="Back"], button[aria-label*="hare"], button[aria-label*="ink"], .tab-bar, .btn-outline, .stat-row, [role="tablist"][aria-label="Plan layout"], .result-tagline, .result-meta, .vibe-pills, .stop-footer { display:none !important; } .app { padding-top: 24px; }' });
 await page.evaluate(() => {
-  for (const el of document.querySelectorAll('button,a')) {
-    if (/^\s*(♥\s*)?(Saved|Save|Save the other \d+|View on map|Copy to my plans|Sign in to copy|Send on WhatsApp|Close shared plan|Swap|Feedback)\s*$/i.test(el.textContent || '')) el.style.display = 'none';
+  for (const el of document.querySelectorAll('button,a,[role="button"]')) {
+    if (/^\s*\W{0,3}\s*(Saved|Save|Save all \d+ places|Save the other \d+|View on map|Copy to my plans|Sign in to copy|Send on WhatsApp|Close shared plan|Swap|Feedback)\s*$/i.test(el.textContent || '')) el.style.display = 'none';
   }
   const d = document.createElement('div');
   d.style.cssText = "position:fixed;top:70px;right:24px;font-family:'Unbounded',sans-serif;font-weight:400;font-size:17px;line-height:1;letter-spacing:-0.03em;color:#3A0B14;background:#FAF7F2;padding:8px 12px;border-radius:12px;z-index:99999";
