@@ -26,8 +26,9 @@ can build from without asking questions. Do not build it yourself unless the own
   long text and overflow, one-handed reach, dark-photo contrast, VoiceOver labels, and
   consistency with existing patterns (chips, sheets, cards, the plan screen).
 - Curated design language: ink `#3A0B14`, wine `#7A1E33`, powder blue `#BAD2E8`,
-  cream background `#FAF7F2`, card `#FFFBF5`, sand `#F1EDE4`. Headings Instrument Serif,
-  body DM Sans, logo Unbounded. Rounded 10–14px cards, pill chips for filters, bottom sheets
+  cream background `#FAF7F2`, card `#FFFBF5`, sand `#F1EDE4`. Two fonts only: Unbounded
+  for short titles (about 5 words or fewer, 20px+) and the logo, Manrope for everything else (venue names,
+  section headers, body, labels, buttons). Tags are the 2px-radius boutique label (lime wash). Rounded 10–14px cards, boutique-label chips for filters, bottom sheets
   at zIndex 1400 for modals over plan screens.
 
 ## 3. Write the prompt

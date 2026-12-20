@@ -3,6 +3,22 @@ import { createClient } from "@supabase/supabase-js";
 import { Capacitor } from "@capacitor/core";
 import { mp, mpIdentify, mpReset, mpSetInternal, hasLoggedInBefore, rememberLoggedIn, deviceType, utm, acquisitionSource, saveType, rememberShareOpen, shareConversion } from "./analytics.js";
 
+
+// ── TYPE SYSTEM ──────────────────────────────────────────────
+// Two fonts only. Unbounded = short titles read at a glance (about 5 words or fewer, 20px+).
+// Manrope = everything else: long titles, section headers, venue names, body, labels, buttons.
+const UNB = "'Unbounded', sans-serif";
+const MAN = "'Manrope', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
+const TY = {
+  title:   { fontFamily: UNB, fontWeight: 400, letterSpacing: "-0.03em", lineHeight: 1.05 },
+  section: { fontFamily: MAN, fontWeight: 700 },
+  venue:   { fontFamily: MAN, fontWeight: 700 },
+  body:    { fontFamily: MAN, fontWeight: 400, lineHeight: 1.45 },
+  label:   { fontFamily: MAN, fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.1em" },
+  btn:     { fontFamily: MAN, fontWeight: 600 },
+  num:     { fontFamily: MAN, fontWeight: 600, fontVariantNumeric: "tabular-nums" },
+};
+
 // ── SUPABASE ─────────────────────────────────────────────────
 const supabase = createClient(
   import.meta.env.VITE_SUPABASE_URL,
@@ -515,11 +531,19 @@ async function fileToDownscaledBase64(file, maxDim = 1280, quality = 0.8) {
 
 // ── STYLES ───────────────────────────────────────────────────
 const styles = `
-  @import url('https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,100..1000;1,9..40,100..1000&family=Instrument+Serif:ital@0;1&family=Unbounded:wght@400;900&display=swap');
+  @import url('https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Unbounded:wght@400;900&display=swap');
 
   * { box-sizing: border-box; margin: 0; padding: 0; }
   button { color: #3A0B14; font-family: inherit; -webkit-tap-highlight-color: transparent; }
-  body { font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; -webkit-font-smoothing: antialiased; background: #FAF7F2; color: #3A0B14; min-height: 100vh; overflow-x: hidden; }
+  :root { --f-title: 'Unbounded', sans-serif; --f-body: 'Manrope', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+  /* Shared type classes (mirror TY in JS) */
+  .title-screen, .title-list { font-family: var(--f-title); font-weight: 400; letter-spacing: -0.03em; font-style: normal; }
+  .title-screen { line-height: 1.05; }
+  .title-list { line-height: 1.02; text-wrap: balance; }
+  .venue-name { font-family: var(--f-body); font-weight: 700; }
+  .body { font-family: var(--f-body); font-weight: 400; line-height: 1.45; }
+  .label { font-family: var(--f-body); font-weight: 600; text-transform: uppercase; letter-spacing: 0.1em; }
+  body { font-variant-numeric: tabular-nums; font-family: 'Manrope', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; -webkit-font-smoothing: antialiased; background: #FAF7F2; color: #3A0B14; min-height: 100vh; overflow-x: hidden; }
   .app { max-width: 420px; margin: 0 auto; min-height: 100vh; background: #FAF7F2; padding-bottom: 168px; position: relative; }
   .native, .native body { overscroll-behavior: none; }
   a { color: #7A1E33; text-decoration: none; }
@@ -557,9 +581,9 @@ const styles = `
   @keyframes burstIn { 0%{transform:scale(0);opacity:0} 55%{transform:scale(1.2);opacity:1} 100%{transform:scale(1);opacity:1} }
 
   .home-hero { padding: 3.5rem 1.5rem 2rem; position: relative; overflow: hidden; min-height: 300px; background: #FAF7F2; }
-  .home-eyebrow { font-size: 11px; font-weight: 500; letter-spacing: 0.14em; text-transform: uppercase; color: rgba(58,11,20,.45); margin-bottom: 0.6rem; position: relative; z-index: 1; }
-  .home-title { font-family: 'Instrument Serif', Georgia, serif; font-size: 3rem; font-weight: 400; line-height: 1.0; letter-spacing: -0.03em; color: #3A0B14; margin-bottom: 0.75rem; position: relative; z-index: 1; }
-  .home-title em { font-style: italic; color: #7A1E33; }
+  .home-eyebrow { font-size: 11px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: rgba(58,11,20,.45); margin-bottom: 0.6rem; position: relative; z-index: 1; }
+  .home-title { font-family: var(--f-title); font-weight: 400; font-size: 3rem; line-height: 1.0; letter-spacing: -0.03em; color: #3A0B14; margin-bottom: 0.75rem; position: relative; z-index: 1; }
+  .home-title em { color: #7A1E33; }
   .home-sub { font-size: 15px; color: rgba(58,11,20,.55); line-height: 1.5; position: relative; z-index: 1; max-width: 200px; }
   .home-cta { margin-top: 1.5rem; position: relative; z-index: 1; }
 
@@ -567,17 +591,17 @@ const styles = `
   .nav-tab { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0; border: none; background: none; cursor: pointer; gap: 7px; transition: all 0.2s; }
   .nav-tab-icon { display: flex; align-items: center; justify-content: center; line-height: 1; transition: all 0.2s; color: rgba(58,11,20,.35); width: 16px; height: 16px; }
   .nav-tab.active .nav-tab-icon { color: #3A0B14; background: none; }
-  .nav-tab-label { font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size: 11px; font-weight: 700; letter-spacing: 0.11em; color: rgba(58,11,20,.35); text-transform: uppercase; transition: color 0.2s; }
+  .nav-tab-label { font-family: 'Manrope', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size: 11px; font-weight: 600; letter-spacing: 0.1em; color: rgba(58,11,20,.35); text-transform: uppercase; transition: color 0.2s; }
   .nav-tab.active .nav-tab-label { color: #3A0B14; }
   .nav-tab-dot { display: none; }
-  .capture-fab { position: fixed; z-index: 110; bottom: calc(98px + env(safe-area-inset-bottom)); right: max(20px, calc(50% - 210px + 20px)); width: 56px; height: 56px; border-radius: 50%; border: none; background: #3A0B14; color: #BAD2E8; display: flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: 0 8px 22px rgba(58,11,20,.32); transition: transform 0.34s cubic-bezier(.3,1.3,.4,1), opacity 0.2s; font: 200 30px 'Instrument Serif', Georgia, serif; }
+  .capture-fab { position: fixed; z-index: 110; bottom: calc(98px + env(safe-area-inset-bottom)); right: max(20px, calc(50% - 210px + 20px)); width: 56px; height: 56px; border-radius: 50%; border: none; background: #3A0B14; color: #BAD2E8; display: flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: 0 8px 22px rgba(58,11,20,.32); transition: transform 0.34s cubic-bezier(.3,1.3,.4,1), opacity 0.2s; font: 300 30px 'Manrope', sans-serif; }
   .capture-fab:active { transform: scale(0.92); }
   .capture-fab.tucked { transform: translateY(140px); opacity: 0; pointer-events: none; }
   @media (prefers-reduced-motion: reduce) { .capture-fab { transition: opacity 0.2s; } .capture-fab.tucked { transform: none; } }
 
   .section-pad { padding: 1.5rem; }
-  .section-title { font-family: 'Instrument Serif', Georgia, serif; font-size: 40px; font-weight: 400; line-height: 1; letter-spacing: -0.015em; color: #3A0B14; margin-bottom: 0.25rem; }
-  .section-sub { font-size: 11px; font-weight: 500; letter-spacing: 0.15em; text-transform: uppercase; color: rgba(58,11,20,.42); margin-bottom: 1.25rem; line-height: 1.4; }
+  .section-title { font-family: var(--f-title); font-weight: 400; font-size: 40px; line-height: 1; letter-spacing: -0.03em; color: #3A0B14; margin-bottom: 0.25rem; }
+  .section-sub { font-size: 11px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: rgba(58,11,20,.42); margin-bottom: 1.25rem; line-height: 1.4; }
   .divider { height: 1px; background: rgba(58,11,20,.13); margin: 0 1.5rem; }
 
   button, input, select, textarea { border-radius: 8px; }
@@ -594,7 +618,7 @@ const styles = `
   /* Boutique label: ONE look for every tag, badge and chip. Light by default (lime wash on cream);
      .tag--dark for anything sitting on a photo or dark surface. Selectable chips reuse it and
      fill black-cherry when selected. */
-  .tag, .chip, .filter-chip, .pref-chip { font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size: 10.5px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.16em; line-height: 1; border-radius: 2px; border: 1px solid transparent; background: rgba(203,200,114,.58); color: #3A0B14; }
+  .tag, .chip, .filter-chip, .pref-chip { font-family: 'Manrope', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size: 10.5px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.16em; line-height: 1; border-radius: 2px; border: 1px solid transparent; background: rgba(203,200,114,.58); color: #3A0B14; }
   .tag { display: inline-block; padding: 5px 10px; white-space: nowrap; }
   .tag--dark { background: rgba(203,200,114,.36); color: #F4EFE6; }
   .tag--clip { overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 0 1 auto; }
@@ -607,25 +631,25 @@ const styles = `
 
   .card { background: #FAF7F2; border: 1px solid rgba(58,11,20,.13); border-radius: 14px; padding: 1.25rem; }
 
-  .q-label { font-size: 11px; font-weight: 500; color: rgba(58,11,20,.42); text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 0.6rem; }
-  .q-title { font-family: 'Instrument Serif', Georgia, serif; font-size: 1.6rem; line-height: 1.2; color: #3A0B14; margin-bottom: 1.5rem; }
-  .progress-label { font-size: 11px; color: rgba(58,11,20,.42); letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 0.5rem; }
+  .q-label { font-size: 11px; font-weight: 600; color: rgba(58,11,20,.42); text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 0.6rem; }
+  .q-title { font-family: var(--f-body); font-weight: 700; font-size: 1.6rem; line-height: 1.2; color: #3A0B14; margin-bottom: 1.5rem; }
+  .progress-label { font-size: 11px; color: rgba(58,11,20,.42); letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 0.5rem; }
   .progress-bg { height: 2px; background: rgba(58,11,20,.13); border-radius: 2px; overflow: hidden; }
   .progress-fill { height: 100%; background: #3A0B14; border-radius: 2px; transition: width 0.4s ease; }
   .time-row { display: flex; gap: 10px; }
   .time-wrap { flex: 1; }
-  .time-wrap label { font-size: 11px; color: rgba(58,11,20,.45); text-transform: uppercase; letter-spacing: 0.08em; display: block; margin-bottom: 6px; }
+  .time-wrap label { font-size: 11px; color: rgba(58,11,20,.45); text-transform: uppercase; letter-spacing: 0.1em; display: block; margin-bottom: 6px; }
   .time-wrap input { width: 100%; padding: 10px 12px; border-radius: 8px; border: 1px solid rgba(58,11,20,.18); background: #fff; color: #3A0B14; font-size: 16px; }
   .time-wrap input:focus { outline: none; border-color: #7A1E33; }
 
   .loading { display: flex; flex-direction: column; align-items: center; padding: 5rem 2rem; text-align: center; }
   .loading-ring { width: 44px; height: 44px; border: 2.5px solid rgba(58,11,20,.13); border-top-color: #7A1E33; border-radius: 50%; animation: spin 0.8s linear infinite; margin-bottom: 1.5rem; }
-  .loading-title { font-family: 'Instrument Serif', Georgia, serif; font-size: 1.3rem; color: #3A0B14; margin-bottom: 0.4rem; }
+  .loading-title { font-family: var(--f-body); font-weight: 700; font-size: 1.3rem; color: #3A0B14; margin-bottom: 0.4rem; }
   .loading-sub { font-size: 15px; color: rgba(58,11,20,.45); }
 
   .result-hero { padding: 2rem 1.5rem 1.5rem; border-bottom: 1px solid rgba(58,11,20,.13); animation: fadeUp 0.4s ease; }
-  .result-eyebrow { font-size: 11px; font-weight: 500; color: #7A1E33; text-transform: uppercase; letter-spacing: 0.12em; margin-bottom: 0.5rem; }
-  .result-tagline { font-size: 16px; color: rgba(58,11,20,.55); line-height: 1.5; margin-bottom: 0.85rem; font-style: italic; }
+  .result-eyebrow { font-size: 11px; font-weight: 600; color: #7A1E33; text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 0.5rem; }
+  .result-tagline { font-size: 16px; color: rgba(58,11,20,.55); line-height: 1.5; margin-bottom: 0.85rem; }
   .result-meta { display: flex; gap: 1rem; font-size: 13px; color: rgba(58,11,20,.45); flex-wrap: wrap; }
   .vibe-pills { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 0.75rem; }
 
@@ -635,8 +659,8 @@ const styles = `
 
   .stat-row { display: grid; grid-template-columns: repeat(3,1fr); gap: 1px; background: rgba(58,11,20,.13); border-bottom: 1px solid rgba(58,11,20,.13); }
   .stat { background: #ffffff; padding: 1rem; text-align: center; }
-  .stat-val { font-family: 'Instrument Serif', Georgia, serif; font-size: 1.2rem; color: #3A0B14; }
-  .stat-lbl { font-size: 11px; color: rgba(58,11,20,.45); text-transform: uppercase; letter-spacing: 0.06em; margin-top: 2px; }
+  .stat-val { font-family: var(--f-body); font-weight: 600; font-variant-numeric: tabular-nums; font-size: 1.2rem; color: #3A0B14; }
+  .stat-lbl { font-size: 11px; color: rgba(58,11,20,.45); text-transform: uppercase; letter-spacing: 0.1em; margin-top: 2px; }
 
   .stops-wrap { padding: 1.25rem 1.5rem; }
   .stop { border: 1px solid rgba(58,11,20,.13); border-radius: 16px; margin-bottom: 14px; background: #fff; overflow: hidden; animation: fadeUp 0.3s ease; box-shadow: 0 2px 8px rgba(58,11,20,.04); }
@@ -645,15 +669,15 @@ const styles = `
   .stop-emoji-wrap { width: 48px; height: 48px; border-radius: 11px; background: #BAD2E8; display: flex; align-items: center; justify-content: center; font-size: 1.4rem; flex-shrink: 0; }
   .stop-body { flex: 1; min-width: 0; }
   .stop-meta { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; }
-  .stop-time { font-size: 12px; font-weight: 600; color: #7A1E33; text-transform: uppercase; letter-spacing: 0.06em; }
-  .stop-type { font-size: 11px; color: rgba(58,11,20,.42); text-transform: uppercase; letter-spacing: 0.06em; }
+  .stop-time { font-size: 12px; font-weight: 600; color: #7A1E33; text-transform: uppercase; letter-spacing: 0.1em; }
+  .stop-type { font-size: 11px; color: rgba(58,11,20,.42); text-transform: uppercase; letter-spacing: 0.1em; }
   .stop-dot { width: 3px; height: 3px; border-radius: 50%; background: rgba(58,11,20,.18); }
-  .stop-name { font-family: 'Instrument Serif', Georgia, serif; font-size: 23px; color: #3A0B14; margin-bottom: 5px; line-height: 1.2; }
+  .stop-name { font-family: var(--f-body); font-weight: 700; font-size: 23px; color: #3A0B14; margin-bottom: 5px; line-height: 1.2; }
   .stop-hook { font-size: 15px; color: rgba(58,11,20,.55); line-height: 1.5; }
   .stop-footer { display: flex; align-items: center; justify-content: space-between; padding: 10px 16px 12px; border-top: 1px solid rgba(58,11,20,.08); margin-top: 10px; min-height: 44px; }
   .stop-pills-row { display: flex; gap: 6px; flex-wrap: nowrap; overflow: hidden; flex: 1; min-width: 0; }
   .stop-booking { font-size: 11px; color: rgba(58,11,20,.45); }
-  .why-fit { padding: 0 1.1rem 0.75rem; font-size: 12px; color: rgba(58,11,20,.45); font-style: italic; line-height: 1.4; border-top: 1px solid rgba(58,11,20,.13); padding-top: 0.55rem; }
+  .why-fit { padding: 0 1.1rem 0.75rem; font-size: 12px; color: rgba(58,11,20,.45); line-height: 1.4; border-top: 1px solid rgba(58,11,20,.13); padding-top: 0.55rem; }
   .transit { display: flex; align-items: center; gap: 8px; padding: 0 0.5rem; margin-bottom: 10px; color: rgba(58,11,20,.42); font-size: 12px; }
 
   .night-box { margin: 0 1.5rem 0.85rem; padding: 1.1rem; border-radius: 14px; background: #3A0B14; color: #ffffff; }
@@ -666,7 +690,7 @@ const styles = `
   .plan-card { background: transparent; border-top: 1px solid rgba(58,11,20,.13); border-radius: 0; padding: 16px 0; margin-bottom: 0; cursor: pointer; transition: all 0.15s; animation: fadeUp 0.3s ease; }
   .plan-card:hover { box-shadow: 0 4px 16px rgba(0,0,0,0.12); transform: translateY(-1px); }
   .plan-card-top { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 0.5rem; }
-  .plan-card-title { font-family: 'Instrument Serif', Georgia, serif; font-size: 1rem; color: #3A0B14; line-height: 1.2; }
+  .plan-card-title { font-family: var(--f-body); font-weight: 700; font-size: 1rem; color: #3A0B14; line-height: 1.2; }
   .plan-card-date { font-size: 11px; color: rgba(58,11,20,.45); }
   .plan-card-meta { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 0.5rem; }
   .plan-tag { font-size: 11px; padding: 2px 8px; border-radius: 8px; background: #BAD2E8; color: #3A0B14; }
@@ -674,7 +698,7 @@ const styles = `
   .empty-state { text-align: center; padding: 3rem 2rem; }
   .empty-icon { width: 56px; height: 56px; border-radius: 11px; background: #F1EDE4; display: flex; align-items: center; justify-content: center; font-size: 1.5rem; margin: 0 auto 1rem; }
   .empty-emoji { font-size: 3rem; margin-bottom: 1rem; }
-  .empty-title { font-family: 'Instrument Serif', Georgia, serif; font-size: 1.15rem; color: #3A0B14; margin-bottom: 0.35rem; }
+  .empty-title { font-family: var(--f-body); font-weight: 700; font-size: 1.15rem; color: #3A0B14; margin-bottom: 0.35rem; }
   .empty-sub { font-size: 15px; color: rgba(58,11,20,.45); line-height: 1.5; margin-bottom: 1.25rem; max-width: 260px; margin-left: auto; margin-right: auto; }
 
   .filter-row { display: flex; gap: 8px; overflow-x: auto; padding: 0 1.5rem 1rem; scrollbar-width: none; }
@@ -687,8 +711,8 @@ const styles = `
   .event-card-img { height: 140px; display: flex; align-items: center; justify-content: center; position: relative; overflow: hidden; }
   .event-card-emoji { font-size: 3.5rem; }
   .event-card-body { background: #fff; padding: 1rem; border: 1px solid rgba(58,11,20,.13); border-top: none; border-radius: 0 0 16px 16px; }
-  .event-card-cat { font-size: 11px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 4px; }
-  .event-card-name { font-family: 'Instrument Serif', Georgia, serif; font-size: 1rem; color: #3A0B14; margin-bottom: 4px; line-height: 1.2; }
+  .event-card-cat { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 4px; }
+  .event-card-name { font-family: var(--f-body); font-weight: 700; font-size: 1rem; color: #3A0B14; margin-bottom: 4px; line-height: 1.2; }
   .event-card-venue { font-size: 12px; color: rgba(58,11,20,.45); margin-bottom: 6px; }
   .event-card-row { display: flex; align-items: center; justify-content: space-between; }
   .event-card-date { font-size: 11px; color: rgba(58,11,20,.55); }
@@ -697,7 +721,7 @@ const styles = `
   .api-note { background: #F1EDE4; border-radius: 14px; padding: 1rem; margin: 0 1.5rem 1rem; font-size: 12px; color: rgba(58,11,20,.55); line-height: 1.5; border-left: 3px solid #7A1E33; }
 
   .social-wrap { padding: 1.5rem; }
-  .social-section-title { font-size: 11px; text-transform: uppercase; letter-spacing: 0.1em; color: rgba(58,11,20,.45); margin-bottom: 0.75rem; font-weight: 500; }
+  .social-section-title { font-size: 11px; text-transform: uppercase; letter-spacing: 0.1em; color: rgba(58,11,20,.45); margin-bottom: 0.75rem; font-weight: 600; }
   .social-card { border: 1px solid rgba(58,11,20,.13); border-radius: 14px; background: #fff; overflow: hidden; margin-bottom: 10px; box-shadow: 0 1px 4px rgba(0,0,0,0.06); }
   .social-card-top { padding: 1rem; border-bottom: 1px solid rgba(58,11,20,.13); }
   .social-card-title { font-size: 16px; font-weight: 500; color: #3A0B14; margin-bottom: 3px; }
@@ -717,20 +741,20 @@ const styles = `
   /* ── TIKTOK PARSER ── */
   .parser-wrap { padding: 1.5rem; }
   .input-group { margin-bottom: 1rem; }
-  .input-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: rgba(58,11,20,.45); display: block; margin-bottom: 6px; font-weight: 500; }
+  .input-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.1em; color: rgba(58,11,20,.45); display: block; margin-bottom: 6px; font-weight: 600; }
   .input-field { width: 100%; padding: 12px 14px; border-radius: 8px; border: 1.5px solid rgba(58,11,20,.18); background: #fff; color: #3A0B14; font-size: 16px; transition: border-color 0.15s; }
   .input-field:focus { outline: none; border-color: #7A1E33; }
   .input-field::placeholder { color: #c0b8ad; }
   textarea.input-field { min-height: 100px; resize: vertical; }
   .preview-card { border: 1px solid rgba(58,11,20,.13); border-radius: 14px; padding: 1.25rem; margin-bottom: 1rem; background: #fff; box-shadow: 0 1px 4px rgba(0,0,0,0.06); animation: fadeUp 0.3s ease; }
-  .preview-title { font-family: 'Instrument Serif', Georgia, serif; font-size: 1.1rem; color: #3A0B14; margin-bottom: 0.75rem; }
+  .preview-title { font-family: var(--f-body); font-weight: 700; font-size: 1.1rem; color: #3A0B14; margin-bottom: 0.75rem; }
   .preview-field { display: flex; gap: 8px; margin-bottom: 6px; align-items: flex-start; }
-  .preview-key { font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: rgba(58,11,20,.45); min-width: 80px; padding-top: 2px; font-weight: 500; }
+  .preview-key { font-size: 11px; text-transform: uppercase; letter-spacing: 0.1em; color: rgba(58,11,20,.45); min-width: 80px; padding-top: 2px; font-weight: 600; }
   .preview-val { font-size: 15px; color: #3A0B14; line-height: 1.4; flex: 1; }
 
   /* ── ADMIN ── */
   .admin-card { border: 1px solid rgba(58,11,20,.13); border-radius: 14px; padding: 1rem; margin-bottom: 10px; background: #fff; box-shadow: 0 1px 4px rgba(0,0,0,0.06); animation: fadeUp 0.3s ease; }
-  .admin-card-name { font-family: 'Instrument Serif', Georgia, serif; font-size: 1rem; color: #3A0B14; margin-bottom: 4px; }
+  .admin-card-name { font-family: var(--f-body); font-weight: 700; font-size: 1rem; color: #3A0B14; margin-bottom: 4px; }
   .admin-card-meta { font-size: 12px; color: rgba(58,11,20,.45); margin-bottom: 8px; }
   .admin-actions { display: flex; gap: 8px; }
   .btn-approve { flex: 1; padding: 8px; border-radius: 8px; border: none; background: #3A0B14; color: #fff; font-size: 13px; cursor: pointer; font-weight: 500; }
@@ -1117,7 +1141,7 @@ function QuizScreen({ step, ans, times, setTimes, onToggle, onNext, onBack, onGe
           </div>
           {isAreaStep && (
             <div style={{ marginTop: "1rem", position: "relative" }}>
-              <div style={{ fontSize: 11, textTransform: "uppercase", letterSpacing: "0.08em", color: "rgba(58,11,20,.45)", marginBottom: "6px", fontWeight: 500 }}>Or search a specific neighbourhood</div>
+              <div style={{ fontSize: 11, textTransform: "uppercase", letterSpacing: "0.1em", color: "rgba(58,11,20,.45)", marginBottom: "6px", fontWeight: 600 }}>Or search a specific neighbourhood</div>
               <input
                 className="input-field"
                 type="text"
@@ -1205,11 +1229,11 @@ function FeedbackSheet({ screen, planId, result, onClose }) {
       <div role="dialog" aria-modal="true" aria-labelledby="fb-title" onClick={(e) => e.stopPropagation()} style={{ width: "100%", maxWidth: 480, background: "#FAF7F2", borderRadius: "18px 18px 0 0", padding: "22px 22px calc(22px + env(safe-area-inset-bottom))", boxShadow: "0 -10px 40px rgba(20,4,8,.2)" }}>
         {state === "sent" ? (
           <div style={{ textAlign: "center", padding: "24px 0" }}>
-            <div style={{ fontFamily: "'Instrument Serif', Georgia, serif", fontSize: 26 }}>Thank you</div>
+            <div style={{ ...TY.title, fontSize: 26 }}>Thank you</div>
             <div style={{ fontSize: 13, color: "rgba(58,11,20,.6)", marginTop: 6 }}>Your feedback has been sent.</div>
           </div>
         ) : (<>
-          <div id="fb-title" style={{ fontFamily: "'Instrument Serif', Georgia, serif", fontSize: 26, lineHeight: 1.1 }}>Feedback</div>
+          <div id="fb-title" style={{ ...TY.title, fontSize: 26, lineHeight: 1.1 }}>Feedback</div>
           <div style={{ fontSize: 13, color: "rgba(58,11,20,.6)", margin: "6px 0 14px" }}>{result?.title ? `About "${result.title}". ` : ""}What's wrong, missing or great?</div>
           <textarea autoFocus value={text} onChange={(e) => setText(e.target.value)} maxLength={4000} rows={5} placeholder="e.g. The second stop is closed on Mondays" style={{ width: "100%", boxSizing: "border-box", padding: 12, borderRadius: 12, border: "1px solid rgba(58,11,20,.2)", background: "#FFFBF5", fontFamily: "inherit", fontSize: 16, color: "#3A0B14", resize: "vertical" }} />
           {state === "error" && <div role="alert" style={{ fontSize: 12.5, color: "#B3261E", marginTop: 8 }}>Couldn't send that. Check your connection and try again.</div>}
@@ -1495,7 +1519,7 @@ function ResultScreen({ planId, planSource, result, times, ans, onRestart, onNew
                         {photo ? <img src={photo} alt="" loading="lazy" style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : <LineIcon name={stopIconName(stop.type)} size={20} color="#7A1E33" />}
                       </div>
                       <div style={{ flex: 1, minWidth: 0 }}>
-                        <div style={{ fontFamily: "'Instrument Serif', Georgia, serif", fontSize: 19, lineHeight: 1.15, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{stop.name}</div>
+                        <div style={{ ...TY.venue, fontSize: 19, lineHeight: 1.15, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{stop.name}</div>
                         <div style={{ fontSize: 12, color: "rgba(58,11,20,.55)", marginTop: 2, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{[stop.type && (String(stop.type).charAt(0).toUpperCase() + String(stop.type).slice(1)), stop.area && String(stop.area).split(/[/,(·–-]/)[0].trim(), stop.cost_estimate || stop.price_range].filter(Boolean).join(" · ")}</div>
                       </div>
                       {saveStopFn && <button onClick={(e) => { e.stopPropagation(); setSavedStops(prev => new Set(prev).add(idx)); saveStopFn(stop); }} aria-label={`Save ${stop.name}`} aria-pressed={savedStops.has(idx) || !!stopSaved?.(stop)} style={{ border: "none", background: "none", fontSize: 22, minWidth: 44, minHeight: 44, cursor: "pointer", color: "#7A1E33", flexShrink: 0 }}>{savedStops.has(idx) || stopSaved?.(stop) ? "♥" : "♡"}</button>}
@@ -1505,7 +1529,7 @@ function ResultScreen({ planId, planSource, result, times, ans, onRestart, onNew
                     {stop.travel_to_next && !last && (
                       <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "2px 0 2px 20px" }}>
                         <div style={{ width: 2, alignSelf: "stretch", minHeight: 22, background: "rgba(122,30,51,.25)", borderRadius: 1 }} />
-                        <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: "0.1em", textTransform: "uppercase", color: "#7A1E33" }}>{stop.travel_to_next}</div>
+                        <div style={{ fontSize: 11, fontWeight: 600, letterSpacing: "0.1em", textTransform: "uppercase", color: "#7A1E33" }}>{stop.travel_to_next}</div>
                       </div>
                     )}
                   </div>
@@ -1528,7 +1552,7 @@ function ResultScreen({ planId, planSource, result, times, ans, onRestart, onNew
                           <img src={photo} alt="" loading="lazy" decoding="async" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
                           <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: "55%", background: "linear-gradient(rgba(58,11,20,0), rgba(58,11,20,.78))" }} />
                           <span style={{ position: "absolute", top: 12, left: 12, width: 36, height: 36, borderRadius: 11, background: "rgba(250,247,242,.85)", display: "flex", alignItems: "center", justifyContent: "center" }}><LineIcon name={stopIconName(stop.type)} size={19} color="#3A0B14" /></span>
-                          <div style={{ position: "absolute", left: 14, right: 14, bottom: 12, display: "flex", alignItems: "center", gap: 6, fontSize: 12, letterSpacing: "0.06em", textTransform: "uppercase", color: "#FAF7F2" }}>
+                          <div style={{ position: "absolute", left: 14, right: 14, bottom: 12, display: "flex", alignItems: "center", gap: 6, fontSize: 12, letterSpacing: "0.1em", textTransform: "uppercase", color: "#FAF7F2" }}>
                             <span style={{ fontWeight: 700 }}>{stop.time}</span><span>·</span><span>{stop.type}</span>{rating && <><span>·</span>{rating}</>}
                           </div>
                         </div>
@@ -1576,7 +1600,7 @@ function ResultScreen({ planId, planSource, result, times, ans, onRestart, onNew
                       <span style={{ width: 3, height: stop.travel_to_next ? 28 : 20, background: "#7A1E33" }} />
                       <span style={{ width: 10, height: 10, borderRadius: 5, background: "#7A1E33" }} />
                     </div>
-                    {stop.travel_to_next && <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: "0.13em", textTransform: "uppercase", color: "#7A1E33" }}>{stop.travel_to_next}</div>}
+                    {stop.travel_to_next && <div style={{ fontSize: 11, fontWeight: 600, letterSpacing: "0.1em", textTransform: "uppercase", color: "#7A1E33" }}>{stop.travel_to_next}</div>}
                   </div>
                 )}
               </div>
@@ -1651,12 +1675,12 @@ function MyPlansScreen({ plans, onViewPlan, onNewPlan, onBarCrawl, onSchedule, d
   if (plans.length === 0) return (
     <div style={{ animation: "screenIn .32s cubic-bezier(.2,.9,.3,1)", minHeight: "70vh", display: "flex", flexDirection: "column" }}>
       <div style={{ padding: "0 22px 4px" }}>
-        <div style={{ fontFamily: "'Unbounded', sans-serif", fontWeight: 900, fontSize: 30, lineHeight: 1.05, letterSpacing: "-0.03em", color: "#7A1E33" }}>Plans<span style={{ color: "#BAD2E8" }}>.</span></div>
+        <div style={{ fontFamily: "'Unbounded', sans-serif", fontWeight: 400, fontSize: 30, lineHeight: 1.05, letterSpacing: "-0.03em", color: "#7A1E33" }}>Plans<span style={{ color: "#BAD2E8" }}>.</span></div>
       </div>
       {/* No plans yet: the New plan button sits in the centre of the page */}
       <div style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 14, padding: "0 32px", textAlign: "center" }}>
         <div className="empty-icon"><LineIcon name="map" size={40} color="#7A1E33" /></div>
-        <div style={{ fontFamily: "'Instrument Serif', Georgia, serif", fontSize: 28, lineHeight: 1.1 }}>No plans yet</div>
+        <div style={{ ...TY.title, fontSize: 28, lineHeight: 1.1 }}>No plans yet</div>
         <div style={{ fontSize: 15, color: "rgba(58,11,20,.55)", lineHeight: 1.5, maxWidth: 280 }}>Answer 5 quick questions and get a personalised London itinerary.</div>
         <button data-tour="plan-cta" onClick={onNewPlan} style={{ marginTop: 8, padding: "15px 28px", background: "#3A0B14", color: "#BAD2E8", border: "none", borderRadius: 8, fontSize: 16, fontWeight: 600, cursor: "pointer" }}>+ New plan</button>
         {onBarCrawl && <button onClick={onBarCrawl} style={{ padding: "11px 20px", border: "1.5px solid #7A1E33", color: "#7A1E33", background: "none", borderRadius: 8, fontSize: 14, fontWeight: 600, cursor: "pointer" }}>+ Bar crawl</button>}
@@ -1666,13 +1690,13 @@ function MyPlansScreen({ plans, onViewPlan, onNewPlan, onBarCrawl, onSchedule, d
   return (
     <div style={{ animation: "screenIn .32s cubic-bezier(.2,.9,.3,1)" }}>
       <div style={{ padding: "0 22px 4px" }}>
-        <div style={{ fontFamily: "'Unbounded', sans-serif", fontWeight: 900, fontSize: 30, lineHeight: 1.05, letterSpacing: "-0.03em", color: "#7A1E33" }}>Plans<span style={{ color: "#BAD2E8" }}>.</span></div>
+        <div style={{ fontFamily: "'Unbounded', sans-serif", fontWeight: 400, fontSize: 30, lineHeight: 1.05, letterSpacing: "-0.03em", color: "#7A1E33" }}>Plans<span style={{ color: "#BAD2E8" }}>.</span></div>
         <div style={{ display: "flex", gap: 8, marginTop: 14, marginBottom: 10 }}>
           <button data-tour="plan-cta" onClick={onNewPlan} style={{ padding: "9px 14px", background: "#3A0B14", color: "#BAD2E8", border: "none", fontSize: 12.5, fontWeight: 600, cursor: "pointer" }}>+ New plan</button>
           {onBarCrawl && <button onClick={onBarCrawl} style={{ padding: "9px 14px", border: "1px solid #7A1E33", color: "#7A1E33", background: "none", fontSize: 12.5, fontWeight: 600, cursor: "pointer" }}>+ Bar crawl</button>}
         </div>
       </div>
-      <div style={{ padding: "0 22px 20px", fontSize: 11, fontWeight: 500, letterSpacing: "0.15em", textTransform: "uppercase", color: "rgba(58,11,20,.42)" }}>{summary}</div>
+      <div style={{ padding: "0 22px 20px", fontSize: 11, fontWeight: 600, letterSpacing: "0.1em", textTransform: "uppercase", color: "rgba(58,11,20,.42)" }}>{summary}</div>
       <div style={{ padding: "0 22px" }}>
         {plans.map((plan, i) => {
           const stops = plan.result.stops || [];
@@ -1834,7 +1858,7 @@ function SwipeDeck({ venues, preferences, onClose, onSave, onUnsave, onOpenSpot,
 
   if (!current) return (
     <div style={{ position: "fixed", inset: 0, zIndex: 1300, background: "#FAF7F2", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", animation: "fadeIn .2s" }}>
-      <div style={{ fontFamily: "'Instrument Serif', Georgia, serif", fontSize: 32, textAlign: "center", marginBottom: 12 }}>You've seen them all!</div>
+      <div style={{ ...TY.title, fontSize: 32, textAlign: "center", marginBottom: 12 }}>You've seen them all!</div>
       <div style={{ fontSize: 16, color: "rgba(58,11,20,.5)", textAlign: "center", marginBottom: 24 }}>{savedCount} saved · {skippedCount} skipped</div>
       <button onClick={onClose} style={{ padding: "14px 32px", background: "#3A0B14", color: "#BAD2E8", border: "none", fontSize: 16, fontWeight: 600, cursor: "pointer" }}>{doneLabel}</button>
     </div>
@@ -1844,7 +1868,7 @@ function SwipeDeck({ venues, preferences, onClose, onSave, onUnsave, onOpenSpot,
     <div style={{ position: "fixed", inset: 0, zIndex: 1300, background: "#FAF7F2", display: "flex", flexDirection: "column", animation: "fadeIn .2s" }}>
       <div style={{ padding: "14px 22px", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
         <button onClick={onClose} style={{ background: "none", border: "none", fontSize: 16, fontWeight: 600, cursor: "pointer", color: "#3A0B14" }}>← Back</button>
-        <div style={{ fontFamily: "'Instrument Serif', Georgia, serif", fontSize: 24, fontStyle: "italic", textAlign: "center" }}>{title}</div>
+        <div style={{ ...TY.title, fontSize: 18, textAlign: "center" }}>{title}</div>
         <div style={{ width: 50 }} />
       </div>
       {subtitle && <div style={{ padding: "0 28px 6px", textAlign: "center", fontSize: 13, lineHeight: 1.4, color: "#7A1E33" }}>{subtitle}</div>}
@@ -1878,8 +1902,8 @@ function SwipeDeck({ venues, preferences, onClose, onSave, onUnsave, onOpenSpot,
                 </div>
               )}
               <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, padding: "0 22px 22px", pointerEvents: "none" }}>
-                <div style={{ fontSize: 12, fontWeight: 500, letterSpacing: "0.1em", textTransform: "uppercase", color: "rgba(250,247,242,.6)", marginBottom: 6 }}>{[current.category?.toUpperCase(), current.area?.toUpperCase()].filter(Boolean).join(" · ")}</div>
-                <div style={{ fontFamily: "'Instrument Serif', Georgia, serif", fontSize: 32, lineHeight: 1, color: "#FAF7F2", marginBottom: 6 }}>{current.name}</div>
+                <div style={{ fontSize: 12, fontWeight: 600, letterSpacing: "0.1em", textTransform: "uppercase", color: "rgba(250,247,242,.6)", marginBottom: 6 }}>{[current.category?.toUpperCase(), current.area?.toUpperCase()].filter(Boolean).join(" · ")}</div>
+                <VenueName style={{ ...TY.venue, fontSize: 32, lineHeight: 1, color: "#FAF7F2", marginBottom: 6 }}>{current.name}</VenueName>
                 <div style={{ fontSize: 12, color: "rgba(250,247,242,.6)", display: "flex", alignItems: "center", gap: 4 }}>
                   {current.google_rating && <><span style={{ color: "#D4CFC4" }}>★</span> <span>{current.google_rating}</span></>}
                   {current.google_rating && current.price && <span style={{ margin: "0 2px" }}>·</span>}
@@ -1891,10 +1915,10 @@ function SwipeDeck({ venues, preferences, onClose, onSave, onUnsave, onOpenSpot,
             </div>
             {/* Back face — reviews */}
             <div style={{ position: "absolute", inset: 0, backfaceVisibility: "hidden", transform: "rotateY(180deg)", borderRadius: 16, overflow: "hidden", background: "#FAF7F2", boxShadow: "0 8px 32px rgba(0,0,0,.12)", padding: "24px 20px", overflowY: "auto" }}>
-              <div style={{ fontFamily: "'Instrument Serif', Georgia, serif", fontSize: 26, fontStyle: "italic", marginBottom: 4 }}>{current.name}</div>
-              <div style={{ fontSize: 12, color: "rgba(58,11,20,.4)", letterSpacing: "0.06em", textTransform: "uppercase", marginBottom: 16 }}>{[current.area, priceToPounds(current.price)].filter(Boolean).join(" · ")}{current.google_rating ? ` · ★ ${current.google_rating}` : ""}</div>
+              <div style={{ ...TY.venue, fontSize: 26, marginBottom: 4 }}>{current.name}</div>
+              <div style={{ fontSize: 12, color: "rgba(58,11,20,.4)", letterSpacing: "0.1em", textTransform: "uppercase", marginBottom: 16 }}>{[current.area, priceToPounds(current.price)].filter(Boolean).join(" · ")}{current.google_rating ? ` · ★ ${current.google_rating}` : ""}</div>
               {current.comment && <div style={{ fontSize: 15, lineHeight: 1.5, color: "rgba(58,11,20,.55)", marginBottom: 16, padding: "12px 14px", background: "#F1EDE4", borderRadius: 10 }}>{current.comment.endsWith(".") ? current.comment : current.comment + "."}</div>}
-              {current.google_review_count > 0 && <div style={{ fontSize: 12, fontWeight: 600, color: "rgba(58,11,20,.4)", letterSpacing: "0.08em", textTransform: "uppercase", marginBottom: 10 }}>{current.google_review_count} Google reviews</div>}
+              {current.google_review_count > 0 && <div style={{ fontSize: 12, fontWeight: 600, color: "rgba(58,11,20,.4)", letterSpacing: "0.1em", textTransform: "uppercase", marginBottom: 10 }}>{current.google_review_count} Google reviews</div>}
               {current.vibe_tags?.length > 0 && (
                 <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginBottom: 16 }}>
                   {sortTags(current.vibe_tags).map((t, i) => <Tag key={i}>{tagLabel(t)}</Tag>)}
@@ -1928,26 +1952,39 @@ const tagLabel = (t) => t === "top_pick" ? "Top Pick" : String(t).replace(/_/g, 
 // One title style for every guide, featured list and itinerary: Unbounded 400 throughout,
 // a full stop in the accent colour, max two lines (balanced). If it would need a third line the
 // size steps down instead of truncating. tone: "photo" (on a photo/dark) or "cream" (on cream).
-function GuideTitle({ text, size, min = 14, tone = "photo", style }) {
-  const ref = useRef(null);
+function useFit(ref, deps, size, min, lh) {
   const [fs, setFs] = useState(size);
   useLayoutEffect(() => {
     const el = ref.current; if (!el) return;
     const fit = () => {
       let f = size;
       el.style.fontSize = f + "px";
-      while (f > min && (el.scrollHeight > f * 1.02 * 2 + 2 || el.scrollWidth > el.clientWidth + 1)) { f -= 1; el.style.fontSize = f + "px"; }
+      while (f > min && (el.scrollHeight > f * lh * 2 + 2 || el.scrollWidth > el.clientWidth + 1)) { f -= 1; el.style.fontSize = f + "px"; }
       setFs(f);
     };
     fit();
-    document.fonts?.load?.("400 20px Unbounded").then(fit).catch(() => {});
-  }, [text, size, min]);
+    document.fonts?.ready?.then(fit).catch(() => {});
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, deps);
+  return fs;
+}
+function GuideTitle({ text, size, min = 14, tone = "photo", style }) {
+  const ref = useRef(null);
+  const fs = useFit(ref, [text, size, min], size, min, 1.02);
   const cream = tone === "cream";
   return (
-    <div ref={ref} style={{ fontFamily: "'Unbounded', 'DM Sans', sans-serif", fontWeight: 400, fontStyle: "normal", letterSpacing: "-0.03em", lineHeight: 1.02, textWrap: "balance", margin: 0, fontSize: fs, color: cream ? "#3A0B14" : "#FAF7F2", ...style }}>
+    <div ref={ref} className="title-list" style={{ margin: 0, fontSize: fs, color: cream ? "#3A0B14" : "#FAF7F2", ...style }}>
       {String(text || "").replace(/\.\s*$/, "")}<span style={{ color: cream ? "#7A1E33" : "#BAD2E8" }}>.</span>
     </div>
   );
+}
+// Venue names (Manrope 700): up to two lines, stepping the size down so a long name is never cut off.
+function VenueName({ children, style }) {
+  const ref = useRef(null);
+  const size = Number(style?.fontSize) || 16;
+  const lh = Number(style?.lineHeight) || 1.1;
+  const fs = useFit(ref, [children, size], size, 14, lh);
+  return <div ref={ref} style={{ ...TY.venue, textWrap: "balance", ...style, fontSize: fs }}>{children}</div>;
 }
 const Tag = ({ dark, className = "", style, children, ...rest }) => <span className={`tag${dark ? " tag--dark" : ""}${className ? " " + className : ""}`} style={style} {...rest}>{children}</span>;
 const TopPickBadge = ({ dark, style }) => <Tag dark={dark} style={style}>Top Pick</Tag>;
@@ -1978,8 +2015,8 @@ function PhotoCard({ v, width = 280, height = 350, onClick, badge, meta, nameSiz
       <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: "55%", background: "linear-gradient(rgba(58,11,20,0), rgba(58,11,20,.82))", pointerEvents: "none" }} />
       {b && <><div style={{ position: "absolute", left: 0, right: 0, top: 0, height: 104, background: "linear-gradient(rgba(58,11,20,.72), rgba(58,11,20,0))", pointerEvents: "none" }} /><div style={{ position: "absolute", top: 12, left: 12 }}><Tag dark>{b}</Tag></div></>}
       <div style={{ position: "absolute", left: 14, right: 14, bottom: 14, pointerEvents: "none" }}>
-        <div style={{ fontFamily: "'Instrument Serif', Georgia, serif", fontSize: nameSize, lineHeight: 1.05, color: "#FAF7F2" }}>{v.name}</div>
-        {line && <div style={{ fontSize: 11, fontWeight: 600, letterSpacing: "0.08em", textTransform: "uppercase", color: "#E9E4DA", marginTop: 5 }}>{line}</div>}
+        <VenueName style={{ ...TY.venue, fontSize: nameSize, lineHeight: 1.05, color: "#FAF7F2" }}>{v.name}</VenueName>
+        {line && <div style={{ fontSize: 11, fontWeight: 600, letterSpacing: "0.1em", textTransform: "uppercase", color: "#E9E4DA", marginTop: 5 }}>{line}</div>}
       </div>
       {children}
     </div>
@@ -2073,7 +2110,7 @@ function GuideMap({ places }) {
     pts.forEach((p) => {
       const n = places.indexOf(p) + 1;
       L.marker([parseFloat(p.v.lat), parseFloat(p.v.lng)], { icon: L.divIcon({ className: "", iconSize: [28, 28], iconAnchor: [14, 14],
-        html: `<div style="width:28px;height:28px;border-radius:14px;background:#3A0B14;color:#BAD2E8;font:700 13px DM Sans,system-ui;display:flex;align-items:center;justify-content:center;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.3)">${n}</div>` }) }).addTo(map);
+        html: `<div style="width:28px;height:28px;border-radius:14px;background:#3A0B14;color:#BAD2E8;font:700 13px Manrope,system-ui;display:flex;align-items:center;justify-content:center;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.3)">${n}</div>` }) }).addTo(map);
     });
     if (pts.length) map.fitBounds(pts.map(p => [parseFloat(p.v.lat), parseFloat(p.v.lng)]), { padding: [30, 30], maxZoom: 15 });
     else map.setView([51.507, -0.128], 12);
@@ -2187,13 +2224,13 @@ function GuideScreen({ g, onClose, onSave, onUnsave, onOpenSpot }) {
                   {v.photo_url && <img src={v.photo_url} alt="" loading="lazy" decoding="async" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />}
                   <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: "55%", background: "linear-gradient(rgba(58,11,20,0), rgba(58,11,20,.78))" }} />
                   <span style={{ position: "absolute", top: 12, left: 12, width: 32, height: 32, borderRadius: 16, background: "rgba(250,247,242,.9)", color: "#7A1E33", fontSize: 14, fontWeight: 700, display: "flex", alignItems: "center", justifyContent: "center" }}>{i + 1}</span>
-                  <div style={{ position: "absolute", left: 14, right: 14, bottom: 12, display: "flex", alignItems: "center", gap: 6, fontSize: 12, letterSpacing: "0.06em", textTransform: "uppercase", color: "#FAF7F2" }}>
+                  <div style={{ position: "absolute", left: 14, right: 14, bottom: 12, display: "flex", alignItems: "center", gap: 6, fontSize: 12, letterSpacing: "0.1em", textTransform: "uppercase", color: "#FAF7F2" }}>
                     <span style={{ fontWeight: 700 }}>{capWord(v.category)}</span>
                     {v.google_rating && <><span>·</span><span style={{ fontWeight: 700 }}>★ {parseFloat(v.google_rating).toFixed(1)}</span></>}
                   </div>
                 </div>
                 <div style={{ padding: "12px 16px 6px" }}>
-                  <div style={{ fontFamily: "'Instrument Serif', Georgia, serif", fontSize: 24, lineHeight: 1.1 }}>{v.name}</div>
+                  <VenueName style={{ ...TY.venue, fontSize: 24, lineHeight: 1.1 }}>{v.name}</VenueName>
                   {p.note && <div style={{ fontSize: 14, color: "rgba(58,11,20,.65)", marginTop: 6, lineHeight: 1.4 }}>{p.note}</div>}
                 </div>
               </div>
@@ -2351,7 +2388,7 @@ function DiscoverScreen({ preferences, dbVenues: allVenues, onStart, onOpenSpot,
     </div>
   ) : (shownGuides.length || itins.length) ? (
     <div>
-      <div style={{ padding: "0 22px 12px", fontFamily: "'Instrument Serif', Georgia, serif", fontSize: 26, lineHeight: 1.1 }}>{itins.length ? "Guides & itineraries" : "Guides"}</div>
+      <div style={{ padding: "0 22px 12px", ...TY.section, fontSize: 26, lineHeight: 1.1 }}>{itins.length ? "Guides & itineraries" : "Guides"}</div>
       <div style={{ display: "flex", gap: 12, padding: "0 22px 32px", overflowX: "auto", scrollbarWidth: "none", scrollSnapType: "x mandatory", scrollPaddingInline: 22 }}>
         {shownGuides.map((g, i) => <GuideCard key={g.id} g={g} onOpen={() => { setOpenGuide(g); mp("guide_opened", { guide_id: g.id, position: i }); }} />)}
         {itins.map((it, i) => <GuideCard key={it.id} g={it} badge="Itinerary" unit="stops" onOpen={() => { mp("itinerary_opened", { plan_id: it.id, position: i }); window.location.assign(`/?plan=${encodeURIComponent(it.id)}`); }} />)}
@@ -2365,16 +2402,16 @@ function DiscoverScreen({ preferences, dbVenues: allVenues, onStart, onOpenSpot,
       <div style={{ padding: "0 22px 20px", display: "flex", alignItems: "flex-start", justifyContent: "space-between" }}>
         <div>
           <div aria-label="cuRATED" style={{ fontFamily: "'Unbounded', sans-serif", fontWeight: 400, fontSize: 38, lineHeight: 1, letterSpacing: "-0.03em", color: "#3A0B14" }}>cu<span style={{ fontWeight: 900, color: "#7A1E33" }}>RATED</span><span style={{ fontWeight: 900, color: "#BAD2E8" }}>.</span></div>
-          <div style={{ fontSize: 11, fontWeight: 500, letterSpacing: "0.15em", textTransform: "uppercase", color: "rgba(58,11,20,.42)", marginTop: 13 }}>{dayName}</div>
+          <div style={{ fontSize: 11, fontWeight: 600, letterSpacing: "0.1em", textTransform: "uppercase", color: "rgba(58,11,20,.42)", marginTop: 13 }}>{dayName}</div>
           <button type="button" onClick={() => setAreaOpen(true)} aria-haspopup="dialog" aria-label={`Area: ${area === "All" ? "All London" : area}. Change area`} style={{ minHeight: 44, marginTop: 8, padding: "0 10px 0 16px", borderRadius: 22, border: "1.5px solid #3A0B14", background: "#FFFBF5", display: "inline-flex", alignItems: "center", gap: 8, fontFamily: "inherit", fontSize: 16, fontWeight: 600, color: "#3A0B14", cursor: "pointer" }}>{area === "All" ? "All London" : area}<span aria-hidden="true" style={{ width: 26, height: 26, borderRadius: 13, background: "#3A0B14", display: "inline-flex", alignItems: "center", justifyContent: "center" }}><svg width="12" height="8" viewBox="0 0 12 8" fill="none"><path d="M1 1.5l5 5 5-5" stroke="#BAD2E8" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg></span></button>
         </div>
       </div>
 
       {onStart && (
         <div onClick={onStart} style={{ margin: "0 22px 22px", padding: 20, borderRadius: 14, background: "#3A0B14", color: "#BAD2E8", cursor: "pointer" }}>
-          <div style={{ fontSize: 11, fontWeight: 500, letterSpacing: "0.18em", textTransform: "uppercase", opacity: 0.75 }}>{dbVenues.length > 0 ? `${Math.min(dbVenues.filter(v => v.lat && v.lng).length, 20)} saves nearby` : "Your saves nearby"}</div>
-          <div style={{ fontFamily: "'Instrument Serif', Georgia, serif", fontSize: 28, lineHeight: 1.02, margin: "10px 0 16px" }}>Build me a plan<br />from my saves</div>
-          <div style={{ display: "inline-block", padding: "10px 18px", borderRadius: 8, background: "#FAF7F2", color: "#3A0B14", fontFamily: "'Instrument Serif', Georgia, serif", fontSize: 16 }}>Answer 5 questions →</div>
+          <div style={{ fontSize: 11, fontWeight: 600, letterSpacing: "0.1em", textTransform: "uppercase", opacity: 0.75 }}>{dbVenues.length > 0 ? `${Math.min(dbVenues.filter(v => v.lat && v.lng).length, 20)} saves nearby` : "Your saves nearby"}</div>
+          <div style={{ ...TY.section, fontSize: 28, lineHeight: 1.02, margin: "10px 0 16px" }}>Build me a plan<br />from my saves</div>
+          <div style={{ display: "inline-block", padding: "10px 18px", borderRadius: 8, background: "#FAF7F2", color: "#3A0B14", ...TY.btn, fontSize: 16 }}>Answer 5 questions →</div>
         </div>
       )}
 
@@ -2397,7 +2434,7 @@ function DiscoverScreen({ preferences, dbVenues: allVenues, onStart, onOpenSpot,
       <div data-tour="discover-swipe" onClick={() => setSwipeDeck(true)} style={{ margin: "0 22px 18px", padding: "16px 18px", background: "#FFFBF5", color: "#3A0B14", border: "1.5px solid #3A0B14", cursor: "pointer", borderRadius: 14, display: "flex", alignItems: "center", gap: 14 }}>
         <div style={{ width: 46, height: 46, borderRadius: 12, background: "#7A1E33", color: "#FAF7F2", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 24, flexShrink: 0 }}>♥</div>
         <div style={{ flex: 1 }}>
-          <div style={{ fontFamily: "'Instrument Serif', Georgia, serif", fontSize: 22, lineHeight: 1.1 }}>Swipe to discover</div>
+          <div style={{ ...TY.title, fontSize: 22, lineHeight: 1.1 }}>Swipe to discover</div>
           <div style={{ fontSize: 12, color: "rgba(58,11,20,.55)", marginTop: 3 }}>Personalised picks matched to your taste</div>
         </div>
         <div style={{ fontSize: 16, color: "rgba(58,11,20,.4)" }}>›</div>
@@ -2406,7 +2443,7 @@ function DiscoverScreen({ preferences, dbVenues: allVenues, onStart, onOpenSpot,
       {areaOpen && (
         <div onClick={() => setAreaOpen(false)} style={{ position: "fixed", inset: 0, zIndex: 1400, background: "rgba(20,4,8,.45)", display: "flex", alignItems: "flex-end", justifyContent: "center" }}>
           <div role="dialog" aria-label="Area" onClick={e => e.stopPropagation()} style={{ width: "100%", maxWidth: 480, background: "#FAF7F2", borderRadius: "20px 20px 0 0", padding: "18px 22px calc(24px + env(safe-area-inset-bottom))" }}>
-            <div style={{ fontFamily: "'Instrument Serif', Georgia, serif", fontSize: 26, marginBottom: 6 }}>Area</div>
+            <div style={{ ...TY.section, fontSize: 26, marginBottom: 6 }}>Area</div>
             {["All", ...Object.keys(AREA_GROUPS)].map(a => (
               <button key={a} type="button" onClick={() => { setArea(a); setAreaOpen(false); }} style={{ width: "100%", minHeight: 52, display: "flex", alignItems: "center", justifyContent: "space-between", border: "none", borderRadius: 0, borderTop: "1px solid rgba(58,11,20,.1)", background: "none", padding: 0, fontFamily: "inherit", fontSize: 16, fontWeight: area === a ? 700 : 500, color: "#3A0B14", cursor: "pointer" }}>
                 <span>{a === "All" ? "All London" : a}</span>{area === a && <span aria-hidden="true" style={{ color: "#7A1E33", fontSize: 18 }}>✓</span>}
@@ -2434,10 +2471,10 @@ function DiscoverScreen({ preferences, dbVenues: allVenues, onStart, onOpenSpot,
         <div data-tour={ri === 0 ? "discover-rows" : undefined}>
           <div style={{ padding: "0 22px 12px", display: "flex", alignItems: "flex-end", justifyContent: "space-between" }}>
             <div>
-              <div style={{ fontFamily: "'Instrument Serif', Georgia, serif", fontSize: 26, lineHeight: 1.1 }}>{row.title}</div>
+              <div style={{ ...TY.section, fontSize: 26, lineHeight: 1.1 }}>{row.title}</div>
               {row.why && <div style={{ fontSize: 12, color: "#7A1E33", marginTop: 3 }}>{row.why}</div>}
             </div>
-            <div style={{ fontSize: 11, fontWeight: 600, letterSpacing: "0.14em", textTransform: "uppercase", color: "rgba(58,11,20,.45)", paddingBottom: 4 }}>{row.items.length} spots</div>
+            <div style={{ fontSize: 11, fontWeight: 600, letterSpacing: "0.1em", textTransform: "uppercase", color: "rgba(58,11,20,.45)", paddingBottom: 4 }}>{row.items.length} spots</div>
           </div>
           {/* scrollPaddingInline keeps snapped cards off the screen edge; the spacer gives the
               last card the same margin (iOS ignores right padding in a scrolling row). */}
@@ -2452,7 +2489,7 @@ function DiscoverScreen({ preferences, dbVenues: allVenues, onStart, onOpenSpot,
       {rows.length < 2 && guidesRow}
 
       <div style={{ padding: "0 22px" }}>
-        <div style={{ fontFamily: "'Instrument Serif', Georgia, serif", fontSize: 26, marginBottom: 12 }}>Explore by category</div>
+        <div style={{ ...TY.section, fontSize: 26, marginBottom: 12 }}>Explore by category</div>
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
           {EXPLORE.map(([label, icon]) => (
             <button key={label} onClick={() => { setChip(label); window.scrollTo({ top: 0, behavior: "smooth" }); }} style={{ display: "flex", alignItems: "center", gap: 12, padding: "16px 16px", borderRadius: 14, border: "1px solid rgba(58,11,20,.12)", background: "#FFFBF5", color: "#3A0B14", fontSize: 15, fontWeight: 600, cursor: "pointer", fontFamily: "inherit", textAlign: "left" }}>
@@ -2734,7 +2771,7 @@ Each object must have this exact structure:
 
       {preview && (
         <div style={{ marginTop: "1.25rem" }}>
-          <div style={{ fontSize: 11, textTransform: "uppercase", letterSpacing: "0.1em", color: "rgba(58,11,20,.45)", marginBottom: "0.5rem", fontWeight: 500 }}>
+          <div style={{ fontSize: 11, textTransform: "uppercase", letterSpacing: "0.1em", color: "rgba(58,11,20,.45)", marginBottom: "0.5rem", fontWeight: 600 }}>
             {preview.venues.length > 1 ? `${preview.venues.length} venues found` : "Preview"} — check before saving
           </div>
           {preview._caption && (
@@ -2745,7 +2782,7 @@ Each object must have this exact structure:
           {preview.venues.map((venue, i) => (
             <div key={i} className="preview-card" style={{ marginBottom: "0.75rem" }}>
               {preview.venues.length > 1 && (
-                <div style={{ fontSize: 11, color: "#7A1E33", textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: "0.4rem", fontWeight: 600 }}>
+                <div style={{ fontSize: 11, color: "#7A1E33", textTransform: "uppercase", letterSpacing: "0.1em", marginBottom: "0.4rem", fontWeight: 600 }}>
                   {i + 1} of {preview.venues.length}
                 </div>
               )}
@@ -2959,7 +2996,7 @@ function PreferencesScreen({ preferences, setPreferences, user }) {
       <div className="section-title" style={{ marginBottom: "0.25rem" }}>Preferences</div>
       <p className="section-sub">Tell us what you like and we'll filter your Discover feed accordingly. Saved to this device.</p>
 
-      <div style={{ fontSize: 11, textTransform: "uppercase", letterSpacing: "0.1em", color: "rgba(58,11,20,.45)", marginBottom: "0.75rem", fontWeight: 500 }}>I'm into...</div>
+      <div style={{ fontSize: 11, textTransform: "uppercase", letterSpacing: "0.1em", color: "rgba(58,11,20,.45)", marginBottom: "0.75rem", fontWeight: 600 }}>I'm into...</div>
       <div className="pref-chips">
         {PREF_OPTIONS.map(p => (
           <div key={p} className={`pref-chip ${preferences.includes(p) ? (PREF_OPTIONS.indexOf(p) % 2 === 0 ? "sel-blue" : "sel-yellow") : ""}`} onClick={() => toggle(p)}>{p}</div>
@@ -2981,7 +3018,7 @@ function PreferencesScreen({ preferences, setPreferences, user }) {
       )}
 
       <div style={{ marginTop: "2rem", paddingTop: "1.5rem", borderTop: "1px solid rgba(58,11,20,.13)" }}>
-        <div style={{ fontSize: 11, textTransform: "uppercase", letterSpacing: "0.1em", color: "rgba(58,11,20,.45)", marginBottom: "0.75rem", fontWeight: 500 }}>Account</div>
+        <div style={{ fontSize: 11, textTransform: "uppercase", letterSpacing: "0.1em", color: "rgba(58,11,20,.45)", marginBottom: "0.75rem", fontWeight: 600 }}>Account</div>
         {user && <div style={{ fontSize: 15, color: "rgba(58,11,20,.6)", marginBottom: "0.75rem" }}>{user.email}</div>}
         <button className="btn-outline" onClick={() => supabase.auth.signOut()}>Sign out</button>
       </div>
@@ -3133,7 +3170,7 @@ function MeScreen({ user, preferences, setPreferences, isAdmin, onBadgeUpdate, a
         <div style={{ position: "fixed", inset: 0, zIndex: 2000, background: "#3A0B14", display: "flex", flexDirection: "column", animation: "fadeIn .2s" }}>
           <div style={{ padding: "16px 22px", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
             <button onClick={() => setAvatarPreview(null)} style={{ background: "none", border: "none", color: "#FAF7F2", fontSize: 16, fontWeight: 600, cursor: "pointer" }}>Cancel</button>
-            <div style={{ fontSize: 11, fontWeight: 500, letterSpacing: "0.15em", textTransform: "uppercase", color: "rgba(250,247,242,.55)" }}>Profile photo</div>
+            <div style={{ fontSize: 11, fontWeight: 600, letterSpacing: "0.1em", textTransform: "uppercase", color: "rgba(250,247,242,.55)" }}>Profile photo</div>
             <div style={{ width: 50 }} />
           </div>
           <div style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", padding: 32 }}>
@@ -3154,8 +3191,8 @@ function MeScreen({ user, preferences, setPreferences, isAdmin, onBadgeUpdate, a
 
       {/* Header: code + name */}
       <div style={{ padding: "0 22px 20px" }}>
-        <div style={{ fontSize: 11, fontWeight: 500, letterSpacing: "0.15em", textTransform: "uppercase", color: "rgba(58,11,20,.42)", marginBottom: 4 }}>Code · {user?.user_metadata?.friend_code || "····"}</div>
-        <div style={{ fontFamily: "'Unbounded', sans-serif", fontWeight: 900, fontSize: 30, lineHeight: 1.05, letterSpacing: "-0.03em", color: "#7A1E33" }}>{displayName}<span style={{ color: "#BAD2E8" }}>.</span></div>
+        <div style={{ fontSize: 11, fontWeight: 600, letterSpacing: "0.1em", textTransform: "uppercase", color: "rgba(58,11,20,.42)", marginBottom: 4 }}>Code · {user?.user_metadata?.friend_code || "····"}</div>
+        <div style={{ fontFamily: "'Unbounded', sans-serif", fontWeight: 400, fontSize: 30, lineHeight: 1.05, letterSpacing: "-0.03em", color: "#7A1E33" }}>{displayName}<span style={{ color: "#BAD2E8" }}>.</span></div>
       </div>
 
       {/* Stats row */}
@@ -3166,8 +3203,8 @@ function MeScreen({ user, preferences, setPreferences, isAdmin, onBadgeUpdate, a
           { val: stats.friends, label: "Friends", bg: "#FAF7F2", border: "1px solid rgba(58,11,20,.13)" },
         ].map((s, i) => (
           <div key={i} style={{ padding: "16px 12px", background: s.bg, border: s.border, borderRadius: 14, textAlign: "center" }}>
-            <div style={{ fontFamily: "'Instrument Serif', Georgia, serif", fontSize: 30, color: "#3A0B14" }}>{s.val}</div>
-            <div style={{ fontSize: 11, fontWeight: 500, letterSpacing: "0.14em", textTransform: "uppercase", color: "rgba(58,11,20,.42)", marginTop: 3 }}>{s.label}</div>
+            <div style={{ ...TY.num, fontSize: 30, color: "#3A0B14" }}>{s.val}</div>
+            <div style={{ fontSize: 11, fontWeight: 600, letterSpacing: "0.1em", textTransform: "uppercase", color: "rgba(58,11,20,.42)", marginTop: 3 }}>{s.label}</div>
           </div>
         ))}
       </div>
@@ -3175,7 +3212,7 @@ function MeScreen({ user, preferences, setPreferences, isAdmin, onBadgeUpdate, a
       {/* Your taste */}
       {tasteChips.length > 0 && (
         <div style={{ padding: "0 22px 22px" }}>
-          <div style={{ fontFamily: "'Instrument Serif', Georgia, serif", fontSize: 24, marginBottom: 10 }}>Your taste</div>
+          <div style={{ ...TY.section, fontSize: 24, marginBottom: 10 }}>Your taste</div>
           <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
             {tasteChips.map((c, i) => (
               <Tag key={i}>{c}</Tag>
@@ -3218,7 +3255,7 @@ function MeScreen({ user, preferences, setPreferences, isAdmin, onBadgeUpdate, a
           <button key={i} onClick={r.action} style={{ display: "flex", alignItems: "center", gap: 14, padding: "16px 0", borderBottom: "1px solid rgba(58,11,20,.08)", cursor: "pointer", background: "none", border: "none", borderBottom: "1px solid rgba(58,11,20,.08)", width: "100%", textAlign: "left" }}>
             <span style={{ width: 22, display: "flex", justifyContent: "center", flexShrink: 0 }}><LineIcon name={r.icon} size={20} color={r.fg || "#3A0B14"} /></span>
             <div style={{ flex: 1, fontSize: 16, fontWeight: 500, color: r.fg || "#3A0B14" }}>{r.label}</div>
-            {r.hint && <div style={{ fontSize: 11, fontWeight: 500, letterSpacing: "0.14em", textTransform: "uppercase", color: "rgba(58,11,20,.38)" }}>{r.hint}</div>}
+            {r.hint && <div style={{ fontSize: 11, fontWeight: 600, letterSpacing: "0.1em", textTransform: "uppercase", color: "rgba(58,11,20,.38)" }}>{r.hint}</div>}
             <div style={{ color: "rgba(58,11,20,.2)", fontSize: 17 }}>›</div>
           </button>
         ))}
@@ -3554,7 +3591,7 @@ function SpotDetail({ spot, onClose, onShowOnMap, onMakePlan, user, onSpotUpdate
     const style = { display: "block", textAlign: "center", padding: "12px", borderRadius: 8, fontSize: 15, fontWeight: 600, marginBottom: 8, cursor: "pointer", textDecoration: "none", border: primary ? "none" : "1.5px solid rgba(58,11,20,.18)", background: primary ? "#7A1E33" : "#fff", color: primary ? "#fff" : "#4a4438" };
     return href ? <a href={href} target="_blank" rel="noreferrer" style={style}>{children}</a> : <button onClick={onClick} style={{ ...style, width: "100%" }}>{children}</button>;
   };
-  const sf = { fontFamily: "'DM Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" };
+  const sf = { fontFamily: "'Manrope', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" };
   const SOURCE_LABEL = { tiktok: "saved via TikTok", instagram: "saved via Instagram", screenshot: "saved via screenshot", maps: "saved via Maps", manual: "added manually" };
   const pounds = priceToPounds(spot.price);
   const iconStyle = { width: 22, height: 22, display: "inline-block", verticalAlign: "middle", fill: "none", stroke: "#7A7A45", strokeWidth: 1.8, strokeLinecap: "round", strokeLinejoin: "round" };
@@ -3577,10 +3614,10 @@ function SpotDetail({ spot, onClose, onShowOnMap, onMakePlan, user, onSpotUpdate
         )}
         <div style={{ position: "absolute", left: 22, right: onSaveToBoard ? 72 : 22, bottom: 56, pointerEvents: "none", zIndex: 4 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 8 }}>
-            <span style={{ ...sf, fontSize: 12, fontWeight: 600, letterSpacing: "0.12em", textTransform: "uppercase", color: "#E9E4DA" }}>{[cap(cat), spot.area, pounds].filter(Boolean).join(" · ")}</span>
+            <span style={{ ...sf, fontSize: 12, fontWeight: 600, letterSpacing: "0.1em", textTransform: "uppercase", color: "#E9E4DA" }}>{[cap(cat), spot.area, pounds].filter(Boolean).join(" · ")}</span>
             {isTopPick(spot) && <TopPickBadge dark />}
           </div>
-          <div style={{ fontFamily: "'Instrument Serif', Georgia, serif", fontSize: 36, lineHeight: 1, color: "#FAF7F2", letterSpacing: "-0.01em" }}>{spot.name}</div>
+          <VenueName style={{ ...TY.venue, fontSize: 36, lineHeight: 1, color: "#FAF7F2", letterSpacing: "-0.01em" }}>{spot.name}</VenueName>
         </div>
         {photos.length > 1 && (
           <div style={{ position: "absolute", left: 22, right: 22, bottom: 34, display: "flex", gap: 4, zIndex: 4, pointerEvents: "none" }}>
@@ -3688,10 +3725,10 @@ function BigSpotCard({ s, photo }) {
       <div style={{ position: "relative", height: 220, background: "#F1EDE4" }}>
         {photo && <img src={photo} alt="" loading="lazy" decoding="async" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />}
         <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: "55%", background: "linear-gradient(rgba(58,11,20,0), rgba(58,11,20,.82))" }} />
-        {isTopPick(s) && <div style={{ position: "absolute", top: 12, left: 12, padding: "5px 10px", borderRadius: 8, background: "#7A1E33", color: "#BAD2E8", fontSize: 11, fontWeight: 700, letterSpacing: "0.12em", textTransform: "uppercase" }}>Top pick</div>}
+        {isTopPick(s) && <div style={{ position: "absolute", top: 12, left: 12, padding: "5px 10px", borderRadius: 8, background: "#7A1E33", color: "#BAD2E8", fontSize: 11, fontWeight: 600, letterSpacing: "0.1em", textTransform: "uppercase" }}>Top pick</div>}
         <div style={{ position: "absolute", left: 14, right: 14, bottom: 14 }}>
-          <div style={{ fontFamily: "'Instrument Serif', Georgia, serif", fontSize: 26, lineHeight: 1.05, color: "#FAF7F2" }}>{s.name}</div>
-          {meta && <div style={{ fontSize: 11, fontWeight: 600, letterSpacing: "0.08em", textTransform: "uppercase", color: "#E9E4DA", marginTop: 5 }}>{meta}</div>}
+          <VenueName style={{ ...TY.venue, fontSize: 26, lineHeight: 1.05, color: "#FAF7F2" }}>{s.name}</VenueName>
+          {meta && <div style={{ fontSize: 11, fontWeight: 600, letterSpacing: "0.1em", textTransform: "uppercase", color: "#E9E4DA", marginTop: 5 }}>{meta}</div>}
         </div>
       </div>
       {(googleMapsUrl(s) || (s.source_url && (s.source_type === "tiktok" || s.source_type === "instagram"))) && (
@@ -3853,7 +3890,7 @@ function SpotsMap({ saves, listName, focusSpot, onCategory, peek, peekHeight, on
               onTouchEnd={(e) => { const dy = e.changedTouches[0].clientY - (e.currentTarget._sy || 0); if (dy > 40) setSheetOpen(false); }}
               style={{ padding: "12px 14px 10px", borderBottom: "1px solid rgba(58,11,20,.13)", display: "flex", alignItems: "center", justifyContent: "space-between", flexShrink: 0, position: "relative" }}>
               <div style={{ position: "absolute", top: 5, left: "50%", transform: "translateX(-50%)", width: 34, height: 4, borderRadius: 2, background: "#ddd6c8" }} />
-              <div style={{ fontFamily: "'Instrument Serif', Georgia, serif", fontSize: "1rem", color: "#3A0B14" }}>{listName || filterLabel} ({filteredPts.length})</div>
+              <div style={{ ...TY.section, fontSize: "1rem", color: "#3A0B14" }}>{listName || filterLabel} ({filteredPts.length})</div>
               <button onClick={() => setSheetOpen(false)} style={{ border: "none", background: "#F1EDE4", borderRadius: "50%", width: 28, height: 28, cursor: "pointer", fontSize: 16, lineHeight: 1 }}>×</button>
             </div>
             <div style={{ overflowY: "auto", padding: "12px 12px 16px", flex: 1 }}>
@@ -4009,7 +4046,7 @@ function SpotsCalendar({ saves, user, onBuildPlan, onShare, plans: calPlans }) {
       </div>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
         <button onClick={() => { setMonthOffset(monthOffset - 1); setSelDay(null); }} style={{ border: "none", background: "#F1EDE4", borderRadius: 8, width: 32, height: 32, cursor: "pointer", fontSize: "1rem" }}>‹</button>
-        <div style={{ fontFamily: "'Instrument Serif', Georgia, serif", fontSize: "1rem", color: "#3A0B14" }}>{monthName}</div>
+        <div style={{ ...TY.section, fontSize: "1rem", color: "#3A0B14" }}>{monthName}</div>
         <button onClick={() => { setMonthOffset(monthOffset + 1); setSelDay(null); }} style={{ border: "none", background: "#F1EDE4", borderRadius: 8, width: 32, height: 32, cursor: "pointer", fontSize: "1rem" }}>›</button>
       </div>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(7,1fr)", gap: 3, fontSize: 11, color: "rgba(58,11,20,.45)", textAlign: "center", marginBottom: 4 }}>
@@ -4042,7 +4079,7 @@ function SpotsCalendar({ saves, user, onBuildPlan, onShare, plans: calPlans }) {
         })}
       </div>
 
-      <div style={{ fontSize: 11, textTransform: "uppercase", letterSpacing: "0.08em", color: "rgba(58,11,20,.45)", fontWeight: 500, margin: "16px 0 8px" }}>
+      <div style={{ fontSize: 11, textTransform: "uppercase", letterSpacing: "0.1em", color: "rgba(58,11,20,.45)", fontWeight: 600, margin: "16px 0 8px" }}>
         {selDay ? fmtFull(new Date(year, month, selDay)) : "Upcoming"}
       </div>
       {shown.length === 0 && <div style={{ fontSize: 13, color: "rgba(58,11,20,.45)" }}>{selDay ? "Nothing planned yet — add a spot or build a plan below." : "No upcoming dates. Tap a day to plan something."}</div>}
@@ -4054,7 +4091,7 @@ function SpotsCalendar({ saves, user, onBuildPlan, onShare, plans: calPlans }) {
               {e.photo_url ? <img src={e.photo_url} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : <span>{meta.emoji}</span>}
             </div>
             <div style={{ flex: 1, minWidth: 0 }}>
-              <div style={{ fontFamily: "'Instrument Serif', Georgia, serif", fontSize: 22, color: "#3A0B14" }}>{e.name}</div>
+              <VenueName style={{ ...TY.venue, fontSize: 22, color: "#3A0B14" }}>{e.name}</VenueName>
               <div style={{ fontSize: 11, color: meta.colour, marginTop: 2 }}>
                 📅 {fmt(e.event_start)}{e.event_end && e.event_end !== e.event_start ? ` – ${fmt(e.event_end)}` : ""}{e.event_time ? ` · 🕐 ${e.event_time}` : ""}
                 {e._type === "plan" ? ` · ${e._stops} stop${e._stops !== 1 ? "s" : ""}` : ""}
@@ -4976,7 +5013,7 @@ If multiple distinct venues are present, return a JSON array of such objects.`;
         </div>
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ display: "flex", justifyContent: "space-between", gap: 8 }}>
-            <div style={{ fontFamily: "'Instrument Serif', Georgia, serif", fontSize: 22, color: "#3A0B14" }}>{v.name}</div>
+            <VenueName style={{ ...TY.venue, fontSize: 22, color: "#3A0B14" }}>{v.name}</VenueName>
             {onRemove && <button onClick={onRemove} style={{ border: "none", background: "none", color: "#8a7e6e", cursor: "pointer", fontSize: "1.1rem", lineHeight: 1, flexShrink: 0 }}>×</button>}
           </div>
           <div style={{ fontSize: 11, color: "rgba(58,11,20,.45)", marginTop: 2 }}>
@@ -5032,8 +5069,8 @@ If multiple distinct venues are present, return a JSON array of such objects.`;
     <div>
       {!openFolder && (
       <div style={{ padding: "0 22px" }}>
-        <div style={{ fontFamily: "'Unbounded', sans-serif", fontWeight: 900, fontSize: 30, lineHeight: 1.05, letterSpacing: "-0.03em", color: "#7A1E33", marginBottom: 4 }}>Saves<span style={{ color: "#BAD2E8" }}>.</span></div>
-        <div style={{ fontSize: 11, fontWeight: 500, letterSpacing: "0.15em", textTransform: "uppercase", color: "rgba(58,11,20,.42)", marginBottom: 18 }}>{saves.length} spot{saves.length !== 1 ? "s" : ""} · {folderNames.length} list{folderNames.length !== 1 ? "s" : ""}</div>
+        <div style={{ fontFamily: "'Unbounded', sans-serif", fontWeight: 400, fontSize: 30, lineHeight: 1.05, letterSpacing: "-0.03em", color: "#7A1E33", marginBottom: 4 }}>Saves<span style={{ color: "#BAD2E8" }}>.</span></div>
+        <div style={{ fontSize: 11, fontWeight: 600, letterSpacing: "0.1em", textTransform: "uppercase", color: "rgba(58,11,20,.42)", marginBottom: 18 }}>{saves.length} spot{saves.length !== 1 ? "s" : ""} · {folderNames.length} list{folderNames.length !== 1 ? "s" : ""}</div>
       </div>
       )}
 
@@ -5066,7 +5103,7 @@ If multiple distinct venues are present, return a JSON array of such objects.`;
           <div onClick={e => e.stopPropagation()} style={{ width: "100%", maxWidth: 420, background: "#FAF7F2", borderRadius: "22px 22px 0 0", padding: "22px 20px calc(22px + env(safe-area-inset-bottom))", maxHeight: "92vh", overflowY: "auto" }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
               <div>
-                <div style={{ fontFamily: "'Instrument Serif', Georgia, serif", fontSize: 28, lineHeight: 1, letterSpacing: "-0.015em", color: "#3A0B14" }}>Save a spot</div>
+                <div style={{ ...TY.title, fontSize: 28,  color: "#3A0B14" }}>Save a spot</div>
                 <div style={{ fontSize: 13, color: "rgba(58,11,20,.45)", marginTop: 6 }}>Screenshot a TikTok or Instagram post — we'll find the place.</div>
               </div>
               <button onClick={() => setCaptureOpen(false)} style={{ border: "none", background: "none", fontSize: "1.25rem", color: "rgba(58,11,20,.45)", cursor: "pointer", lineHeight: 1 }}>✕</button>
@@ -5080,7 +5117,7 @@ If multiple distinct venues are present, return a JSON array of such objects.`;
                     <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#FAF7F2" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
                   </div>
                   <div>
-                    <div style={{ fontFamily: "'DM Sans', sans-serif", fontSize: 16, fontWeight: 600, color: "#FAF7F2" }}>Upload a screenshot</div>
+                    <div style={{ fontFamily: "'Manrope', sans-serif", fontSize: 16, fontWeight: 600, color: "#FAF7F2" }}>Upload a screenshot</div>
                     <div style={{ fontSize: 12, color: "rgba(250,247,242,.6)", marginTop: 2 }}>We'll read it and find the venue</div>
                   </div>
                   <input type="file" accept="image/*" multiple style={{ display: "none" }} disabled={parsing || saving}
@@ -5199,7 +5236,7 @@ If multiple distinct venues are present, return a JSON array of such objects.`;
         <div style={{ position: "fixed", inset: 0, zIndex: 1200, background: "#FAF7F2", overflowY: "auto", animation: "screenIn .32s cubic-bezier(.2,.9,.3,1)" }}>
           <div style={{ position: "sticky", top: 0, zIndex: 10, background: "#FAF7F2", padding: "14px 22px", display: "flex", alignItems: "center", justifyContent: "space-between", borderBottom: "1px solid rgba(58,11,20,.1)" }}>
             <button onClick={() => setPreview([])} style={{ width: 36, height: 36, border: "1px solid rgba(58,11,20,.18)", background: "none", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 18, cursor: "pointer" }}>←</button>
-            <div style={{ fontFamily: "'Instrument Serif', Georgia, serif", fontSize: 22 }}>{preview.length} spot{preview.length !== 1 ? "s" : ""} found</div>
+            <div style={{ ...TY.section, fontSize: 22 }}>{preview.length} spot{preview.length !== 1 ? "s" : ""} found</div>
             <div style={{ width: 36 }} />
           </div>
           <div style={{ padding: "18px 22px 120px" }}>
@@ -5214,18 +5251,18 @@ If multiple distinct venues are present, return a JSON array of such objects.`;
                     <button onClick={(e) => { e.stopPropagation(); removeDraft(i); }} style={{ position: "absolute", top: 12, right: 12, width: 32, height: 32, borderRadius: "50%", border: "none", background: "rgba(58,11,20,.35)", backdropFilter: "blur(8px)", color: "#FAF7F2", fontSize: 17, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}>×</button>
                     {v._dup && <div style={{ position: "absolute", top: 12, left: 12, padding: "4px 10px", borderRadius: 8, background: "#7A1E33", color: "#fff", fontSize: 11, fontWeight: 600 }}>Already saved</div>}
                     <div style={{ position: "absolute", left: 16, right: 16, bottom: 14 }}>
-                      <div style={{ fontFamily: "'Instrument Serif', Georgia, serif", fontSize: 26, lineHeight: 1, color: "#FAF7F2", fontStyle: "italic" }}>{v.name}</div>
+                      <VenueName style={{ ...TY.venue, fontSize: 26, lineHeight: 1, color: "#FAF7F2" }}>{v.name}</VenueName>
                     </div>
                   </div>
                   <div style={{ padding: "14px 16px" }}>
-                    <div style={{ fontFamily: "'DM Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif", fontSize: 12, fontWeight: 500, letterSpacing: "0.06em", textTransform: "uppercase", color: "rgba(58,11,20,.4)", marginBottom: 8, display: "flex", alignItems: "center", gap: 5 }}>
+                    <div style={{ fontFamily: "'Manrope', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif", fontSize: 12, fontWeight: 600, letterSpacing: "0.1em", textTransform: "uppercase", color: "rgba(58,11,20,.4)", marginBottom: 8, display: "flex", alignItems: "center", gap: 5 }}>
                       {v.area && <span>{v.area.toUpperCase()}</span>}
                       {v.area && v.price && <span style={{ color: "rgba(58,11,20,.2)" }}>·</span>}
                       {v.price && <span>{priceToPounds(v.price) || v.price}</span>}
                       {v.google_rating && <><span style={{ color: "rgba(58,11,20,.2)" }}>·</span><span style={{ color: "#D4CFC4" }}>★</span> <span>{v.google_rating}</span></>}
                       {v._google_found && <><span style={{ color: "rgba(58,11,20,.2)" }}>·</span><span style={{ color: "#7A1E33" }}>✓</span></>}
                     </div>
-                    {v.comment && <div style={{ fontFamily: "'DM Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif", fontSize: 15, lineHeight: 1.45, color: "rgba(58,11,20,.5)", marginBottom: 10 }}>{v.comment}</div>}
+                    {v.comment && <div style={{ fontFamily: "'Manrope', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif", fontSize: 15, lineHeight: 1.45, color: "rgba(58,11,20,.5)", marginBottom: 10 }}>{v.comment}</div>}
                     {v.vibe_tags?.length > 0 && (
                       <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginBottom: 8 }}>
                         {sortTags(v.vibe_tags).slice(0, 4).map((t, j) => <Tag key={j}>{tagLabel(t)}</Tag>)}
@@ -5326,14 +5363,14 @@ If multiple distinct venues are present, return a JSON array of such objects.`;
               <div style={{ padding: "0 14px 12px" }}>
                 {mapCat ? (
                   <>
-                    <div style={{ fontFamily: "'Instrument Serif', Georgia, serif", fontSize: 16, color: "#3A0B14", marginBottom: ((mapCat === "bar" || mapCat === "nightlife") || scopeSaves.length > 1) ? 8 : 0 }}>{CAT_LABEL[mapCat] || cap(mapCat)} <span style={{ fontSize: 12, color: "rgba(58,11,20,.45)" }}>· {scopeSaves.length}</span></div>
+                    <div style={{ ...TY.num, fontSize: 16, color: "#3A0B14", marginBottom: ((mapCat === "bar" || mapCat === "nightlife") || scopeSaves.length > 1) ? 8 : 0 }}>{CAT_LABEL[mapCat] || cap(mapCat)} <span style={{ fontSize: 12, color: "rgba(58,11,20,.45)" }}>· {scopeSaves.length}</span></div>
                     {(mapCat === "bar" || mapCat === "nightlife")
                       ? <button onClick={() => onBarCrawl(scopeSaves)} style={{ width: "100%", border: "none", background: "#3A0B14", color: "#fff", borderRadius: 8, padding: "10px 14px", fontSize: 13, fontWeight: 600, cursor: "pointer" }}>🍸 Planning a bar crawl? Tap here!</button>
                       : (scopeSaves.length > 1 && <button onClick={() => onBuildPlan(scopeSaves)} style={{ width: "100%", border: "none", background: "#3A0B14", color: "#fff", borderRadius: 8, padding: "10px 14px", fontSize: 13, fontWeight: 600, cursor: "pointer" }}>✦ Build a plan from these</button>)}
                   </>
                 ) : (
                   <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-                    <div style={{ fontFamily: "'Instrument Serif', Georgia, serif", fontSize: 16, color: "#3A0B14" }}>All spots <span style={{ fontSize: 12, color: "rgba(58,11,20,.45)" }}>· {scopeSaves.filter(s => s.lat && s.lng).length}</span></div>
+                    <div style={{ ...TY.num, fontSize: 16, color: "#3A0B14" }}>All spots <span style={{ fontSize: 12, color: "rgba(58,11,20,.45)" }}>· {scopeSaves.filter(s => s.lat && s.lng).length}</span></div>
                     {scopeSaves.length > 1 && <button onClick={() => onBuildPlan(scopeSaves)} style={{ border: "none", background: "#3A0B14", color: "#fff", borderRadius: 8, padding: "8px 14px", fontSize: 11, fontWeight: 600, cursor: "pointer" }}>✦ Build a plan</button>}
                   </div>
                 )}
@@ -5348,7 +5385,7 @@ If multiple distinct venues are present, return a JSON array of such objects.`;
               <div key={s.id} onClick={() => setDetailSpot(s)} style={{ display: "flex", alignItems: "center", gap: 12, padding: "10px 0", borderBottom: "1px solid rgba(58,11,20,.13)", cursor: "pointer" }}>
                 {s.photo_url ? <img src={s.photo_url} alt="" style={{ width: 44, height: 44, borderRadius: 11, objectFit: "cover", flexShrink: 0 }} /> : <div style={{ width: 44, height: 44, borderRadius: 11, background: "#F1EDE4", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0, fontSize: "1.1rem" }}>{CAT_EMOJI[normaliseCategory(s.category)] || "📍"}</div>}
                 <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ fontFamily: "'Instrument Serif', Georgia, serif", fontSize: 22, color: "#3A0B14", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{s.name}</div>
+                  <VenueName style={{ ...TY.venue, fontSize: 22, color: "#3A0B14", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{s.name}</VenueName>
                   <div style={{ fontSize: 11, color: "rgba(58,11,20,.45)" }}>{[s.category ? cap(normaliseCategory(s.category)) : null, s.area, s.google_rating ? `⭐ ${s.google_rating}` : null].filter(Boolean).join(" · ")}</div>
                 </div>
                 <span style={{ color: "#c9bfae", fontSize: "1rem", flexShrink: 0 }}>›</span>
@@ -5365,7 +5402,7 @@ If multiple distinct venues are present, return a JSON array of such objects.`;
               const recent = [...saves].sort((a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0)).slice(0, 8);
               return recent.length > 0 ? (
                 <div style={{ marginBottom: 16 }}>
-                  <div style={{ fontFamily: "'Instrument Serif', Georgia, serif", fontSize: 24, marginBottom: 10 }}>Recently saved</div>
+                  <div style={{ ...TY.section, fontSize: 24, marginBottom: 10 }}>Recently saved</div>
                   <div style={{ display: "flex", gap: 10, overflowX: "auto", scrollbarWidth: "none", paddingBottom: 4 }}>
                     {recent.map(s => (
                       <PhotoCard key={s.id} v={s} width={200} height={250} nameSize={22} meta={s.area || cap(normaliseCategory(s.category))} onClick={() => setDetailSpot(s)} />
@@ -5376,7 +5413,7 @@ If multiple distinct venues are present, return a JSON array of such objects.`;
             })()}
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", margin: "0 0 0.75rem" }}>
               <div style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 0 }}>
-                <div style={{ fontFamily: "'Instrument Serif', Georgia, serif", fontSize: 24 }}>Your lists</div>
+                <div style={{ ...TY.section, fontSize: 24 }}>Your lists</div>
               </div>
               <button onClick={createFolder} style={{ fontSize: 12, padding: "6px 12px", borderRadius: 8, border: "1.5px solid #7A1E33", background: "#fff", color: "#7A1E33", fontWeight: 600, cursor: "pointer", flexShrink: 0 }}>+ New list</button>
             </div>
@@ -5402,7 +5439,7 @@ If multiple distinct venues are present, return a JSON array of such objects.`;
                       const ph = { width: "100%", height: "100%", objectFit: "cover", display: "block" };
                       if (photos.length === 0) return (
                         <div style={{ height: cardH, background: tint, display: "flex", alignItems: "center", justifyContent: "center", position: "relative" }}>
-                          <div style={{ fontFamily: "'Instrument Serif', Georgia, serif", fontSize: 42, color: fg }}>{f.charAt(0)}</div>
+                          <div style={{ ...TY.num, fontSize: 42, color: fg }}>{f.charAt(0)}</div>
                         </div>
                       );
                       if (photos.length === 1) return (
@@ -5427,7 +5464,7 @@ If multiple distinct venues are present, return a JSON array of such objects.`;
                     })()}
                     <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: "55%", background: "linear-gradient(rgba(58,11,20,0), rgba(58,11,20,.82))", pointerEvents: "none" }} />
                     <div style={{ position: "absolute", left: 12, right: 12, bottom: 12, pointerEvents: "none" }}>
-                      <div style={{ fontFamily: "'Instrument Serif', Georgia, serif", fontSize: 24, lineHeight: 1.05, color: "#FAF7F2" }}>{f}</div>
+                      <VenueName style={{ ...TY.section, fontSize: 24, lineHeight: 1.05, color: "#FAF7F2" }}>{f}</VenueName>
                       <div style={{ fontSize: 11, fontWeight: 600, letterSpacing: "0.1em", textTransform: "uppercase", color: "#E9E4DA", marginTop: 4 }}>{items.length} spot{items.length !== 1 ? "s" : ""}</div>
                     </div>
                   </div>
@@ -5443,10 +5480,10 @@ If multiple distinct venues are present, return a JSON array of such objects.`;
                 const fg = "#FAF7F2";
                 return (
                   <div key={f} onClick={() => setOpenFolder(f)} style={{ display: "flex", alignItems: "center", gap: 14, padding: "14px 0", borderTop: "1px solid rgba(58,11,20,.13)", cursor: "pointer" }}>
-                    <div style={{ width: 54, height: 54, flex: "none", background: tint, color: fg, display: "flex", alignItems: "center", justifyContent: "center", fontFamily: "'Instrument Serif', Georgia, serif", fontSize: 24 }}>{f.charAt(0)}</div>
+                    <div style={{ width: 54, height: 54, flex: "none", background: tint, color: fg, display: "flex", alignItems: "center", justifyContent: "center", ...TY.num, fontSize: 24 }}>{f.charAt(0)}</div>
                     <div style={{ flex: 1 }}>
-                      <div style={{ fontFamily: "'Instrument Serif', Georgia, serif", fontSize: 24 }}>{f}</div>
-                      <div style={{ fontSize: 11, fontWeight: 500, letterSpacing: "0.13em", textTransform: "uppercase", color: "rgba(58,11,20,.45)", marginTop: 5 }}>{items.length} spot{items.length !== 1 ? "s" : ""}</div>
+                      <VenueName style={{ ...TY.section, fontSize: 24 }}>{f}</VenueName>
+                      <div style={{ fontSize: 11, fontWeight: 600, letterSpacing: "0.1em", textTransform: "uppercase", color: "rgba(58,11,20,.45)", marginTop: 5 }}>{items.length} spot{items.length !== 1 ? "s" : ""}</div>
                     </div>
                     <div style={{ color: "rgba(58,11,20,.3)", fontSize: 19 }}>›</div>
                   </div>
@@ -5493,14 +5530,14 @@ If multiple distinct venues are present, return a JSON array of such objects.`;
             </div>
             {renamingFolder === openFolder ? (
               <div style={{ display: "flex", gap: 8, marginBottom: 18 }}>
-                <input autoFocus value={renameDraft} onChange={e => setRenameDraft(e.target.value)} onKeyDown={e => e.key === "Enter" && confirmRename(openFolder)} style={{ flex: 1, fontFamily: "'Instrument Serif', Georgia, serif", fontSize: 32, lineHeight: 1, border: "none", borderBottom: "2px solid #3A0B14", background: "transparent", outline: "none", padding: "4px 0" }} />
+                <input autoFocus value={renameDraft} onChange={e => setRenameDraft(e.target.value)} onKeyDown={e => e.key === "Enter" && confirmRename(openFolder)} style={{ flex: 1, ...TY.section, fontSize: 32, lineHeight: 1, border: "none", borderBottom: "2px solid #3A0B14", background: "transparent", outline: "none", padding: "4px 0" }} />
                 <button onClick={() => confirmRename(openFolder)} style={{ padding: "8px 16px", background: "#3A0B14", color: "#FAF7F2", border: "none", fontSize: 13, fontWeight: 600, letterSpacing: "0.1em", textTransform: "uppercase", cursor: "pointer" }}>Save</button>
                 <button onClick={() => { setRenamingFolder(null); setRenameDraft(""); }} style={{ padding: "8px 12px", background: "transparent", border: "1px solid rgba(58,11,20,.18)", fontSize: 13, cursor: "pointer" }}>✕</button>
               </div>
             ) : (
-              <div style={{ fontFamily: "'Instrument Serif', Georgia, serif", fontSize: 40, lineHeight: 1, letterSpacing: "-0.015em", marginBottom: 4 }}>{openFolder}</div>
+              <GuideTitle text={openFolder} size={34} min={18} tone="cream" style={{ marginBottom: 6 }} />
             )}
-            <div style={{ fontSize: 11, fontWeight: 500, letterSpacing: "0.15em", textTransform: "uppercase", color: "rgba(58,11,20,.42)", marginBottom: 18 }}>{folderSaves.length} spot{folderSaves.length !== 1 ? "s" : ""}</div>
+            <div style={{ fontSize: 11, fontWeight: 600, letterSpacing: "0.1em", textTransform: "uppercase", color: "rgba(58,11,20,.42)", marginBottom: 18 }}>{folderSaves.length} spot{folderSaves.length !== 1 ? "s" : ""}</div>
 
             {folderSaves.length > 0 && folderSaves.some(s => s.lat && s.lng) && (
               <div onClick={() => setSavedView("map")} style={{ margin: "0 0 18px", height: 142, overflow: "hidden", position: "relative", background: "#F1EDE4", border: "1px solid rgba(58,11,20,.1)", cursor: "pointer" }}>
@@ -5508,15 +5545,15 @@ If multiple distinct venues are present, return a JSON array of such objects.`;
                 {folderSaves.filter(s => s.lat && s.lng).slice(0, 5).map((s, i) => (
                   <div key={i} style={{ position: "absolute", left: `${18 + i * 15}%`, top: `${30 + (i % 3) * 20}%`, width: 10, height: 10, borderRadius: "50%", background: "#3A0B14", boxShadow: i === 0 ? "0 0 0 5px rgba(217,65,43,.16)" : "none" }} />
                 ))}
-                <div style={{ position: "absolute", left: 13, bottom: 12, fontSize: 11, fontWeight: 500, letterSpacing: "0.15em", textTransform: "uppercase", color: "rgba(58,11,20,.5)" }}>{openFolder} on the map</div>
+                <div style={{ position: "absolute", left: 13, bottom: 12, fontSize: 11, fontWeight: 600, letterSpacing: "0.1em", textTransform: "uppercase", color: "rgba(58,11,20,.5)" }}>{openFolder} on the map</div>
                 <div style={{ borderRadius: 8, position: "absolute", right: 11, bottom: 10, padding: "7px 13px", background: "#3A0B14", color: "#FAF7F2", fontSize: 12, fontWeight: 600 }}>Open ›</div>
               </div>
             )}
 
             {folderSaves.length > 0 && (
               <div onClick={() => onBuildPlan(folderSaves)} style={{ margin: "0 0 18px", padding: 14, background: "#7A1E33", color: "#FAF7F2", display: "flex", alignItems: "center", gap: 12, cursor: "pointer" }}>
-                <div style={{ flex: 1, fontFamily: "'Instrument Serif', Georgia, serif", fontSize: 22, lineHeight: 1.15 }}>Route these into one evening</div>
-                <div style={{ fontSize: 11, fontWeight: 600, letterSpacing: "0.13em", textTransform: "uppercase", whiteSpace: "nowrap" }}>Build →</div>
+                <div style={{ flex: 1, ...TY.title, fontSize: 22, lineHeight: 1.15 }}>Route these into one evening</div>
+                <div style={{ fontSize: 11, fontWeight: 600, letterSpacing: "0.1em", textTransform: "uppercase", whiteSpace: "nowrap" }}>Build →</div>
               </div>
             )}
 
@@ -5555,7 +5592,7 @@ If multiple distinct venues are present, return a JSON array of such objects.`;
         <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.5)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 1000, animation: "fadeIn 0.2s" }}>
           <div style={{ background: "#fff", borderRadius: 14, padding: "2rem 1.5rem", textAlign: "center", maxWidth: 280, animation: "popIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275)" }}>
             <div style={{ fontSize: "3rem", marginBottom: "0.5rem" }}>✨</div>
-            <div style={{ fontFamily: "'Instrument Serif', Georgia, serif", fontSize: "1.1rem", color: "#3A0B14", marginBottom: 6 }}>Saved!</div>
+            <div style={{ ...TY.section, fontSize: "1.1rem", color: "#3A0B14", marginBottom: 6 }}>Saved!</div>
             <div style={{ fontSize: 15, color: "rgba(58,11,20,.55)" }}>{successVenue}</div>
             <div style={{ fontSize: 11, color: "rgba(58,11,20,.45)", marginTop: 4 }}>Added to your collection</div>
           </div>
@@ -5566,7 +5603,7 @@ If multiple distinct venues are present, return a JSON array of such objects.`;
         <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.42)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 1100, animation: "fadeIn .2s" }}>
           <div style={{ background: "#FAF7F2", borderRadius: 16, padding: "24px 22px", maxWidth: 300, width: "90%", textAlign: "center", animation: "popIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275)" }}>
             <div style={{ fontSize: 28, marginBottom: 8 }}>📅</div>
-            <div style={{ fontFamily: "'Instrument Serif', Georgia, serif", fontSize: 23, marginBottom: 4 }}>Add to calendar?</div>
+            <div style={{ ...TY.title, fontSize: 23, marginBottom: 4 }}>Add to calendar?</div>
             <div style={{ fontSize: 13, color: "rgba(58,11,20,.45)", marginBottom: 18 }}>Schedule {calendarPrompt.spots.length === 1 ? calendarPrompt.spots[0].name : `${calendarPrompt.spots.length} spots`} for a date</div>
             <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
               <button onClick={() => { setCalendarPrompt(null); setSavedView("calendar"); }} style={{ padding: 14, background: "#3A0B14", color: "#BAD2E8", border: "none", borderRadius: 10, fontSize: 16, fontWeight: 600, cursor: "pointer" }}>Pick a date</button>
@@ -5596,7 +5633,7 @@ If multiple distinct venues are present, return a JSON array of such objects.`;
       {movingSpot && (
         <div onClick={() => setMovingSpot(null)} style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.5)", display: "flex", alignItems: "flex-end", justifyContent: "center", zIndex: 1000, animation: "fadeIn 0.2s" }}>
           <div onClick={(e) => e.stopPropagation()} style={{ background: "#fff", borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: "1.25rem 1.25rem 1.5rem", width: "100%", maxWidth: 420, maxHeight: "70vh", overflowY: "auto", animation: "cardIn 0.25s ease" }}>
-            <div style={{ fontFamily: "'Instrument Serif', Georgia, serif", fontSize: "1.05rem", color: "#3A0B14", marginBottom: 4 }}>Move to list</div>
+            <div style={{ ...TY.section, fontSize: "1.05rem", color: "#3A0B14", marginBottom: 4 }}>Move to list</div>
             <div style={{ fontSize: 13, color: "rgba(58,11,20,.45)", marginBottom: 12, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{movingSpot.name}</div>
             <button onClick={() => moveSpot(movingSpot, null)} style={{ display: "block", width: "100%", textAlign: "left", padding: "11px 12px", borderRadius: 8, border: "1px solid rgba(58,11,20,.13)", background: "#fff", cursor: "pointer", fontSize: 15, color: "#3A0B14", marginBottom: 8 }}>✨ Auto — by category</button>
             {folderNames.map(f => (
@@ -5623,7 +5660,7 @@ If multiple distinct venues are present, return a JSON array of such objects.`;
       {bucketListPicker && (
         <div onClick={() => setBucketListPicker(null)} style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.5)", display: "flex", alignItems: "flex-end", justifyContent: "center", zIndex: 1000, animation: "fadeIn 0.2s" }}>
           <div onClick={(e) => e.stopPropagation()} style={{ background: "#fff", borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: "1.25rem 1.25rem 1.5rem", width: "100%", maxWidth: 420, maxHeight: "70vh", overflowY: "auto", animation: "cardIn 0.25s ease" }}>
-            <div style={{ fontFamily: "'Instrument Serif', Georgia, serif", fontSize: "1.05rem", color: "#3A0B14", marginBottom: 4 }}>Add to bucket list</div>
+            <div style={{ ...TY.section, fontSize: "1.05rem", color: "#3A0B14", marginBottom: 4 }}>Add to bucket list</div>
             <div style={{ fontSize: 13, color: "rgba(58,11,20,.45)", marginBottom: 12, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{bucketListPicker.name}</div>
             {blLoading && <div style={{ fontSize: 15, color: "rgba(58,11,20,.45)" }}>Loading lists...</div>}
             {!blLoading && bucketLists.length === 0 && <div style={{ fontSize: 15, color: "rgba(58,11,20,.45)", marginBottom: 12 }}>No bucket lists yet. Create one in the People tab.</div>}
@@ -5652,7 +5689,7 @@ function Splash({ onStart }) {
           ))}
           <div aria-label="cuRATED" style={{ fontFamily: "'Unbounded', sans-serif", fontWeight: 400, fontSize: 44, lineHeight: 1, letterSpacing: "-0.03em", color: "#FAF7F2", whiteSpace: "nowrap" }}>cu<span style={{ fontWeight: 900, color: "#BAD2E8" }}>RATED</span><span style={{ fontWeight: 900, color: "#FAF7F2" }}>.</span></div>
         </div>
-        <div style={{ fontSize: 11, fontWeight: 500, letterSpacing: "0.18em", textTransform: "uppercase", color: "rgba(250,247,242,.55)" }}>Your saved places, actually planned</div>
+        <div style={{ fontSize: 11, fontWeight: 600, letterSpacing: "0.1em", textTransform: "uppercase", color: "rgba(250,247,242,.55)" }}>Your saved places, actually planned</div>
       </div>
       <div style={{ padding: "0 28px 54px" }}>
         <button onClick={onStart} style={{ width: "100%", padding: 16, background: "#3A0B14", color: "#BAD2E8", border: "none", fontSize: 16, fontWeight: 600, cursor: "pointer", transition: "transform .18s" }}>Get started</button>
@@ -5743,7 +5780,7 @@ function LoginScreen({ onLogin }) {
 
   return (
     <div style={{ minHeight: "100vh", background: "#3A0B14", color: "#FAF7F2", display: "flex", flexDirection: "column", justifyContent: "center", padding: "0 28px", maxWidth: 420, margin: "0 auto", animation: "screenIn .32s cubic-bezier(.2,.9,.3,1)" }}>
-      <div style={{ fontFamily: "'Instrument Serif', Georgia, serif", fontSize: 38, lineHeight: 1.05, letterSpacing: "-0.015em", marginBottom: 8 }}>Welcome back</div>
+      <div style={{ ...TY.title, fontSize: 38,  marginBottom: 8 }}>Welcome back</div>
       <div style={{ fontSize: 15, color: "rgba(250,247,242,.55)", marginBottom: 30 }}>Sign in to sync your saves and plans.</div>
       {error && <div style={{ marginBottom: 12, padding: "10px 12px", background: "rgba(217,65,43,.2)", color: "#7A1E33", fontSize: 13 }}>{error}</div>}
 
@@ -5759,7 +5796,7 @@ function LoginScreen({ onLogin }) {
           {loading ? "Signing in…" : "Continue with Google"}
         </button>
 
-        <div style={{ display: "flex", alignItems: "center", gap: 10, margin: "8px 0", color: "rgba(250,247,242,.35)", fontSize: 11, fontWeight: 500, letterSpacing: "0.13em", textTransform: "uppercase" }}><div style={{ flex: 1, height: 1, background: "rgba(250,247,242,.15)" }} />or<div style={{ flex: 1, height: 1, background: "rgba(250,247,242,.15)" }} /></div>
+        <div style={{ display: "flex", alignItems: "center", gap: 10, margin: "8px 0", color: "rgba(250,247,242,.35)", fontSize: 11, fontWeight: 600, letterSpacing: "0.1em", textTransform: "uppercase" }}><div style={{ flex: 1, height: 1, background: "rgba(250,247,242,.15)" }} />or<div style={{ flex: 1, height: 1, background: "rgba(250,247,242,.15)" }} /></div>
 
         {stage === "email" ? (
           <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
@@ -5917,8 +5954,8 @@ function Onboarding({ user, dbVenues, onDone }) {
     onDone(likedVenues.length);
   }
   const next = () => setStep(step + 1);
-  const chip = (sel) => ({ padding: "0 14px", minHeight: 38, borderRadius: 2, border: "1px solid transparent", background: sel ? "#3A0B14" : "rgba(203,200,114,.58)", color: sel ? "#F4EFE6" : "#3A0B14", fontSize: 10.5, fontWeight: 600, letterSpacing: "0.16em", textTransform: "uppercase", lineHeight: 1, cursor: "pointer", fontFamily: "inherit" });
-  const h = { fontFamily: "'Instrument Serif', Georgia, serif", fontSize: "1.7rem", color: "#3A0B14", marginBottom: 6 };
+  const chip = (sel) => ({ padding: "0 14px", minHeight: 38, borderRadius: 2, border: "1px solid transparent", background: sel ? "#3A0B14" : "rgba(203,200,114,.58)", color: sel ? "#F4EFE6" : "#3A0B14", fontSize: 10.5, fontWeight: 600, letterSpacing: "0.1em", textTransform: "uppercase", lineHeight: 1, cursor: "pointer", fontFamily: "inherit" });
+  const h = { ...TY.title, fontSize: "1.7rem", color: "#3A0B14", marginBottom: 6 };
   const sub = { fontSize: 16, color: "rgba(58,11,20,.45)", marginBottom: 20, lineHeight: 1.5 };
   const showFooter = step >= 1 && step <= 3;
 
@@ -5974,8 +6011,8 @@ function Onboarding({ user, dbVenues, onDone }) {
                     <img src={v.photo_url} alt={v.name} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
                     <div style={{ position: "absolute", inset: 0, background: on ? "rgba(58,11,20,0.35)" : "linear-gradient(rgba(58,11,20,0) 45%, rgba(58,11,20,.82))" }} />
                     <div style={{ position: "absolute", left: 14, right: 14, bottom: 14, textAlign: "left", color: "#FAF7F2" }}>
-                      <div style={{ fontFamily: "'Instrument Serif', Georgia, serif", fontSize: 26, lineHeight: 1.05 }}>{v.name}</div>
-                      <div style={{ fontSize: 11, fontWeight: 600, letterSpacing: "0.08em", textTransform: "uppercase", color: "#E9E4DA", marginTop: 5 }}>{[cap(v.category || ""), v.area].filter(Boolean).join(" · ")}</div>
+                      <VenueName style={{ ...TY.venue, fontSize: 26, lineHeight: 1.05 }}>{v.name}</VenueName>
+                      <div style={{ fontSize: 11, fontWeight: 600, letterSpacing: "0.1em", textTransform: "uppercase", color: "#E9E4DA", marginTop: 5 }}>{[cap(v.category || ""), v.area].filter(Boolean).join(" · ")}</div>
                     </div>
                     {on && <div style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center" }}><div style={{ width: 62, height: 62, borderRadius: "50%", background: "#fff", color: "#7A1E33", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "1.9rem", animation: "burstIn 0.3s ease", boxShadow: "0 4px 16px rgba(0,0,0,0.3)" }}>♥</div></div>}
                   </button>
@@ -6041,20 +6078,20 @@ function RatingPrompt({ plan, user, onDismiss, onSubmit }) {
 
         {!done ? (
           <div>
-            <div style={{ fontFamily: "'Instrument Serif', Georgia, serif", fontSize: 30, lineHeight: 1.05, letterSpacing: "-0.015em", marginBottom: 6 }}>How was {plan.result.title}?</div>
+            <div style={{ ...TY.section, fontSize: 30, lineHeight: 1.05, letterSpacing: "-0.015em", marginBottom: 6 }}>How was {plan.result.title}?</div>
             <div style={{ fontSize: 15, color: "rgba(58,11,20,.55)", marginBottom: 16 }}>Rate the night, then each stop if you like. Say no and we won't ask about this plan again.</div>
 
             <div style={{ display: "flex", gap: 8, marginBottom: 20 }}>
               {[1,2,3,4,5].map(n => (
-                <button key={n} onClick={() => setOverall(n)} style={{ flex: 1, height: 40, border: `1px solid ${overall >= n ? "#7A1E33" : "rgba(58,11,20,.18)"}`, background: overall >= n ? "#7A1E33" : "transparent", color: overall >= n ? "#FAF7F2" : "rgba(58,11,20,.5)", fontFamily: "'Instrument Serif', Georgia, serif", fontSize: 19, cursor: "pointer", transition: "all .2s" }}>{n}</button>
+                <button key={n} onClick={() => setOverall(n)} style={{ flex: 1, height: 40, border: `1px solid ${overall >= n ? "#7A1E33" : "rgba(58,11,20,.18)"}`, background: overall >= n ? "#7A1E33" : "transparent", color: overall >= n ? "#FAF7F2" : "rgba(58,11,20,.5)", ...TY.num, fontSize: 19, cursor: "pointer", transition: "all .2s" }}>{n}</button>
               ))}
             </div>
 
-            <div style={{ fontSize: 11, fontWeight: 500, letterSpacing: "0.16em", textTransform: "uppercase", color: "rgba(58,11,20,.45)", marginBottom: 10 }}>Rate each stop</div>
+            <div style={{ fontSize: 11, fontWeight: 600, letterSpacing: "0.1em", textTransform: "uppercase", color: "rgba(58,11,20,.45)", marginBottom: 10 }}>Rate each stop</div>
             <div style={{ display: "flex", flexDirection: "column", gap: 10, marginBottom: 20 }}>
               {(plan.result.stops || []).map((stop, i) => (
                 <div key={i} style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                  <div style={{ flex: 1, fontFamily: "'Instrument Serif', Georgia, serif", fontSize: 18 }}>{stop.name}</div>
+                  <div style={{ flex: 1, ...TY.venue, fontSize: 18 }}>{stop.name}</div>
                   <div style={{ display: "flex", gap: 4 }}>
                     {[1,2,3,4,5].map(n => (
                       <div key={n} onClick={() => rateStop(stop.name, n)} style={{ width: 22, height: 22, borderRadius: "50%", border: `1px solid ${(stopRatings[stop.name] || 0) >= n ? "#7A1E33" : "rgba(58,11,20,.22)"}`, background: (stopRatings[stop.name] || 0) >= n ? "#7A1E33" : "transparent", cursor: "pointer", transition: "all .2s" }} />
@@ -6074,8 +6111,8 @@ function RatingPrompt({ plan, user, onDismiss, onSubmit }) {
         ) : (
           <div style={{ textAlign: "center", padding: "20px 0 8px", animation: "pop .38s cubic-bezier(.2,1.3,.35,1)" }}>
             <div style={{ width: 60, height: 60, borderRadius: "50%", background: "#7A1E33", color: "#FAF7F2", margin: "0 auto 16px", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 26 }}>✓</div>
-            <div style={{ fontFamily: "'Instrument Serif', Georgia, serif", fontSize: 30, letterSpacing: "-0.015em" }}>Thanks</div>
-            <div style={{ fontSize: 11, fontWeight: 500, letterSpacing: "0.15em", textTransform: "uppercase", color: "rgba(58,11,20,.48)", marginTop: 9 }}>Your rating updates the map for next time</div>
+            <div style={{ ...TY.title, fontSize: 30, letterSpacing: "-0.015em" }}>Thanks</div>
+            <div style={{ fontSize: 11, fontWeight: 600, letterSpacing: "0.1em", textTransform: "uppercase", color: "rgba(58,11,20,.48)", marginTop: 9 }}>Your rating updates the map for next time</div>
           </div>
         )}
       </div>
@@ -6095,8 +6132,8 @@ function SparkleLoader({ label = "Curating…", brand = false }) {
     <div style={{ position: "fixed", inset: 0, background: "#F1EDE4", zIndex: 2000, display: "flex", alignItems: "center", justifyContent: "center", overflow: "hidden" }}>
       {sparkles.map((sp, i) => <span key={i} style={{ position: "absolute", top: sp.top, left: sp.left, fontSize: brand ? sp.s * 1.5 : sp.s, color: brand ? "#800000" : "#7A1E33", animation: `twinkle 1.5s ease-in-out ${sp.d}s infinite` }}>✦</span>)}
       {brand
-        ? <div style={{ fontFamily: "'Instrument Serif', Georgia, serif", fontWeight: 700, fontSize: "4.5rem", lineHeight: 1, color: "#7A1E33", textAlign: "center", zIndex: 1, animation: "loaderPulse 1.6s ease-in-out infinite" }}>Curated</div>
-        : <div style={{ fontFamily: "'Instrument Serif', Georgia, serif", fontSize: "1.3rem", color: "#3A0B14", textAlign: "center", zIndex: 1, animation: "loaderPulse 1.6s ease-in-out infinite" }}>{label}</div>}
+        ? <div style={{ fontFamily: UNB, fontWeight: 400, letterSpacing: "-0.03em", fontSize: "2.6rem",  color: "#7A1E33", textAlign: "center", zIndex: 1, animation: "loaderPulse 1.6s ease-in-out infinite" }}>Curated</div>
+        : <div style={{ ...TY.section, fontSize: "1.3rem", color: "#3A0B14", textAlign: "center", zIndex: 1, animation: "loaderPulse 1.6s ease-in-out infinite" }}>{label}</div>}
     </div>
   );
 }
@@ -6127,7 +6164,7 @@ function BarCrawlQuiz({ seedCount = 0, onComplete, onCancel }) {
         <button className="btn-ghost" onClick={() => step === 0 ? onCancel() : setStep(step - 1)}>← Back</button>
         <div style={{ fontSize: 11, color: "rgba(58,11,20,.45)", fontWeight: 600 }}>{step + 1} / {BAR_CRAWL_QS.length}</div>
       </div>
-      <div style={{ fontFamily: "'Instrument Serif', Georgia, serif", fontSize: "1.7rem", color: "#3A0B14" }}><LineIcon name="bar" size={26} color="#7A1E33" style={{ verticalAlign: -3, marginRight: 8 }} />Bar crawl</div>
+      <div style={{ ...TY.title, fontSize: "1.7rem", color: "#3A0B14" }}><LineIcon name="bar" size={26} color="#7A1E33" style={{ verticalAlign: -3, marginRight: 8 }} />Bar crawl</div>
       {seedCount > 0 && step === 0 && <div style={{ fontSize: 15, color: "#7A1E33", marginTop: 4, marginBottom: 8 }}>Building around your {seedCount} saved bar{seedCount !== 1 ? "s" : ""}.</div>}
       <div style={{ fontSize: "1.15rem", fontWeight: 600, color: "#3A0B14", margin: "20px 0 16px" }}>{Q.q}</div>
       <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
@@ -6190,7 +6227,7 @@ function ShareModal({ user, item, onClose, showToast }) {
       <div onClick={onClose} style={{ position: "absolute", inset: 0, background: "rgba(58,11,20,.5)" }} />
       <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, background: "#FAF7F2", borderRadius: "20px 20px 0 0", padding: "14px 22px 34px", animation: "sheetUp .36s cubic-bezier(.2,.95,.25,1)", boxShadow: "0 -14px 40px rgba(58,11,20,.25)" }}>
         <div style={{ width: 36, height: 3, background: "rgba(58,11,20,.2)", margin: "0 auto 18px" }} />
-        <div style={{ fontFamily: "'Instrument Serif', Georgia, serif", fontSize: 30, lineHeight: 1, letterSpacing: "-0.015em", marginBottom: 6 }}>Share {item.title}</div>
+        <div style={{ ...TY.section, fontSize: 30, lineHeight: 1, letterSpacing: "-0.015em", marginBottom: 6 }}>Share {item.title}</div>
         <div style={{ fontSize: 15, color: "rgba(58,11,20,.55)", marginBottom: 18 }}>Send it to friends on Curated, or copy the link.</div>
 
         {loading && <div style={{ fontSize: 15, color: "rgba(58,11,20,.45)", marginBottom: 18 }}>Loading friends…</div>}
@@ -6205,7 +6242,7 @@ function ShareModal({ user, item, onClose, showToast }) {
                   <div style={{ width: 48, height: 48, borderRadius: "50%", background: sel ? color : "transparent", color: sel ? "#FAF7F2" : "#3A0B14", border: `2px solid ${sel ? color : "rgba(58,11,20,.2)"}`, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 16, fontWeight: 600, transition: "all .18s", overflow: "hidden" }}>
                     {p.avatar_url ? <img src={p.avatar_url} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : nameOf(p).charAt(0).toUpperCase()}
                   </div>
-                  <div style={{ fontSize: 11, fontWeight: 500, letterSpacing: "0.08em", textTransform: "uppercase", color: "rgba(58,11,20,.5)" }}>{nameOf(p).split(" ")[0]}</div>
+                  <div style={{ fontSize: 11, fontWeight: 600, letterSpacing: "0.1em", textTransform: "uppercase", color: "rgba(58,11,20,.5)" }}>{nameOf(p).split(" ")[0]}</div>
                 </div>
               );
             })}
@@ -6301,9 +6338,9 @@ function SharedListsSection({ user, initialOpenId, tourExamples }) {
       {loading && <div style={{ fontSize: 15, color: "rgba(58,11,20,.45)" }}>Loading…</div>}
       {tourExamples && !loading && lists.length === 0 && [["Date night ideas", "3/8 done · with Sahil", 38], ["Sunday brunch crawl", "1/5 done · with Amy", 20]].map(([name, meta, pct]) => (
         <div key={name} style={{ position: "relative", height: 200, borderRadius: 14, overflow: "hidden", background: "linear-gradient(135deg, #7A1E33, #3A0B14)", marginBottom: 12 }}>
-          <div style={{ position: "absolute", top: 12, left: 12, padding: "5px 10px", borderRadius: 8, background: "rgba(250,247,242,.88)", color: "#3A0B14", fontSize: 11, fontWeight: 700, letterSpacing: "0.12em", textTransform: "uppercase" }}>Example</div>
+          <div style={{ position: "absolute", top: 12, left: 12, padding: "5px 10px", borderRadius: 8, background: "rgba(250,247,242,.88)", color: "#3A0B14", fontSize: 11, fontWeight: 600, letterSpacing: "0.1em", textTransform: "uppercase" }}>Example</div>
           <div style={{ position: "absolute", left: 14, right: 14, bottom: 14 }}>
-            <div style={{ fontFamily: "'Instrument Serif', Georgia, serif", fontSize: 26, lineHeight: 1.05, color: "#FAF7F2" }}>{name}</div>
+            <VenueName style={{ ...TY.section, fontSize: 26, lineHeight: 1.05, color: "#FAF7F2" }}>{name}</VenueName>
             <div style={{ fontSize: 11, fontWeight: 600, letterSpacing: "0.1em", textTransform: "uppercase", color: "#E9E4DA", margin: "5px 0 8px" }}>{meta}</div>
             <div style={{ height: 3, borderRadius: 2, background: "rgba(250,247,242,.3)", overflow: "hidden" }}><div style={{ height: "100%", width: pct + "%", background: "#BAD2E8" }} /></div>
           </div>
@@ -6329,7 +6366,7 @@ function SharedListsSection({ user, initialOpenId, tourExamples }) {
             )}
             <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: "60%", background: "linear-gradient(rgba(58,11,20,0), rgba(58,11,20,.85))", pointerEvents: "none" }} />
             <div style={{ position: "absolute", left: 14, right: 14, bottom: 14, pointerEvents: "none" }}>
-              <div style={{ fontFamily: "'Instrument Serif', Georgia, serif", fontSize: 26, lineHeight: 1.05, color: "#FAF7F2" }}>{l.name}</div>
+              <VenueName style={{ ...TY.section, fontSize: 26, lineHeight: 1.05, color: "#FAF7F2" }}>{l.name}</VenueName>
               <div style={{ fontSize: 11, fontWeight: 600, letterSpacing: "0.1em", textTransform: "uppercase", color: "#E9E4DA", margin: "5px 0 8px" }}>{c.done}/{c.total} done{l.owner !== user.id ? " · shared with you" : ""}</div>
               <div style={{ height: 3, borderRadius: 2, background: "rgba(250,247,242,.3)", overflow: "hidden" }}><div style={{ height: "100%", width: pct + "%", background: "#BAD2E8" }} /></div>
             </div>
@@ -6554,7 +6591,7 @@ function SharedListView({ list, user, onClose }) {
         <div style={{ display: "flex", alignItems: "center", gap: 12, margin: "1rem 0 0.25rem" }}>
           <div style={{ width: 48, height: 48, borderRadius: 11, background: "#F1EDE4", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "1.5rem", flexShrink: 0 }}>{list.emoji || "📋"}</div>
           <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ fontFamily: "'Instrument Serif', Georgia, serif", fontSize: "1.4rem", color: "#3A0B14", lineHeight: 1.1 }}>{list.name}</div>
+            <div style={{ ...TY.section, fontSize: "1.4rem", color: "#3A0B14", lineHeight: 1.1 }}>{list.name}</div>
             <div style={{ fontSize: 12, color: "rgba(58,11,20,.45)", marginTop: 2 }}>{doneCount}/{items.length} ticked off</div>
           </div>
         </div>
@@ -6596,8 +6633,8 @@ function SharedListView({ list, user, onClose }) {
                 </div>
                 <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: "55%", background: "linear-gradient(rgba(58,11,20,0), rgba(58,11,20,.82))", pointerEvents: "none" }} />
                 <div style={{ position: "absolute", bottom: 12, left: 12, right: 40 }}>
-                  <div style={{ fontFamily: "'Instrument Serif', Georgia, serif", fontSize: 22, color: "#FAF7F2", lineHeight: 1.05, textDecoration: it.done ? "line-through" : "none" }}>{it.name}</div>
-                  {it.area && <div style={{ fontSize: 11, fontWeight: 600, letterSpacing: "0.08em", textTransform: "uppercase", color: "#E9E4DA", marginTop: 4 }}>{it.area}</div>}
+                  <div style={{ ...TY.venue, fontSize: 22, color: "#FAF7F2", lineHeight: 1.05, textDecoration: it.done ? "line-through" : "none" }}>{it.name}</div>
+                  {it.area && <div style={{ fontSize: 11, fontWeight: 600, letterSpacing: "0.1em", textTransform: "uppercase", color: "#E9E4DA", marginTop: 4 }}>{it.area}</div>}
                 </div>
                 <button onClick={(e) => { e.stopPropagation(); toggleDone(it); }} title={it.done ? "Un-tick" : "Tick off"} style={{ position: "absolute", top: 10, right: 10, width: 32, height: 32, borderRadius: "50%", border: it.done ? "none" : "2px solid rgba(255,255,255,0.8)", background: it.done ? "#7A1E33" : "rgba(0,0,0,0.25)", color: "#fff", display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", fontSize: 16, fontWeight: 700, boxShadow: "0 2px 6px rgba(0,0,0,0.25)" }}>{it.done ? "✓" : ""}</button>
                 <button onClick={(e) => { e.stopPropagation(); removeItem(it); }} title="Remove" style={{ position: "absolute", bottom: 10, right: 10, width: 24, height: 24, borderRadius: "50%", border: "none", background: "rgba(255,255,255,0.85)", color: "#b0745a", cursor: "pointer", fontSize: 11, lineHeight: 1, boxShadow: "0 1px 4px rgba(0,0,0,0.15)" }}>✕</button>
@@ -6623,7 +6660,7 @@ function SharedListView({ list, user, onClose }) {
           <div onClick={e => e.stopPropagation()} style={slSheet}>
             <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 10 }}>
               {savesFolder && <button onClick={() => setSavesFolder(null)} style={{ border: "none", background: "none", cursor: "pointer", fontSize: 15, color: "#7A1E33", fontWeight: 600, padding: 0 }}>‹ Lists</button>}
-              <div style={{ fontFamily: "'Instrument Serif', Georgia, serif", fontSize: "1.1rem", color: "#3A0B14" }}>{savesFolder || "Add from your saves"}</div>
+              <div style={{ ...TY.section, fontSize: "1.1rem", color: "#3A0B14" }}>{savesFolder || "Add from your saves"}</div>
             </div>
             {!savesLoaded && <div style={{ fontSize: 15, color: "rgba(58,11,20,.45)" }}>Loading…</div>}
             {savesLoaded && availableSaves.length === 0 && <div style={{ fontSize: 15, color: "rgba(58,11,20,.45)", lineHeight: 1.5 }}>Nothing left to add — everything's already on the list, or you haven't saved any spots yet (add some in the Saves tab).</div>}
@@ -6639,7 +6676,7 @@ function SharedListView({ list, user, onClose }) {
               <button key={s.id} disabled={busy} onClick={() => addFromSave(s)} style={{ display: "flex", alignItems: "center", gap: 10, width: "100%", textAlign: "left", padding: "8px 10px", borderRadius: 8, border: "1px solid rgba(58,11,20,.13)", background: "#fff", cursor: "pointer", marginBottom: 8 }}>
                 {s.photo_url ? <img src={s.photo_url} alt="" style={{ width: 38, height: 38, borderRadius: 9, objectFit: "cover", flexShrink: 0 }} /> : <div style={{ width: 38, height: 38, borderRadius: 9, background: "#F1EDE4", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>📍</div>}
                 <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ fontFamily: "'Instrument Serif', Georgia, serif", fontSize: 18, color: "#3A0B14", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{s.name}</div>
+                  <div style={{ ...TY.venue, fontSize: 18, color: "#3A0B14", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{s.name}</div>
                   <div style={{ fontSize: 11, color: "rgba(58,11,20,.45)" }}>{[s.category ? cap(s.category) : null, s.area].filter(Boolean).join(" · ")}</div>
                 </div>
                 <span style={{ color: "#7A1E33", fontWeight: 700, fontSize: "1.1rem", flexShrink: 0 }}>＋</span>
@@ -6656,7 +6693,7 @@ function SharedListView({ list, user, onClose }) {
         return (
           <div onClick={() => setPicker(null)} style={slOverlay}>
             <div onClick={e => e.stopPropagation()} style={slSheet}>
-              <div style={{ fontFamily: "'Instrument Serif', Georgia, serif", fontSize: "1.1rem", color: "#3A0B14", marginBottom: 4 }}>Add a friend</div>
+              <div style={{ ...TY.section, fontSize: "1.1rem", color: "#3A0B14", marginBottom: 4 }}>Add a friend</div>
               <div style={{ fontSize: 12, color: "rgba(58,11,20,.45)", marginBottom: 12 }}>Add someone you're connected with — they'll get the list instantly, no link needed.</div>
               {addable.length === 0 && <div style={{ fontSize: 15, color: "rgba(58,11,20,.45)", lineHeight: 1.5 }}>{conns.length === 0 ? "You're not connected with anyone yet. Connect on the People tab first (swap words), then add them here." : "Everyone you're connected with is already on this list."}</div>}
               {addable.map(c => (
@@ -6675,7 +6712,7 @@ function SharedListView({ list, user, onClose }) {
       {picker === "screenshot" && (
         <div onClick={() => setPicker(null)} style={slOverlay}>
           <div onClick={e => e.stopPropagation()} style={slSheet}>
-            <div style={{ fontFamily: "'Instrument Serif', Georgia, serif", fontSize: "1.1rem", color: "#3A0B14", marginBottom: 10 }}>Add from screenshot</div>
+            <div style={{ ...TY.section, fontSize: "1.1rem", color: "#3A0B14", marginBottom: 10 }}>Add from screenshot</div>
             <div style={{ fontSize: 13, color: "rgba(58,11,20,.45)", marginBottom: 14 }}>Upload a screenshot of a venue — we'll parse the name and details automatically.</div>
             {ssStatus && <div style={{ fontSize: 15, color: "#7A1E33", marginBottom: 10 }}>{ssStatus}</div>}
             <label className="btn btn-teal" style={{ marginTop: 0, textAlign: "center", cursor: "pointer", display: "block" }}>
@@ -6692,7 +6729,7 @@ function SharedListView({ list, user, onClose }) {
           <div onClick={e => e.stopPropagation()} style={slSheet}>
             {suggest && typeof suggest === "object" ? (
               <>
-                <div style={{ fontFamily: "'Instrument Serif', Georgia, serif", fontSize: "1.2rem", color: "#3A0B14", marginBottom: 3 }}>Did you mean this?! ✨</div>
+                <div style={{ ...TY.section, fontSize: "1.2rem", color: "#3A0B14", marginBottom: 3 }}>Did you mean this?! ✨</div>
                 <div style={{ fontSize: 12, color: "rgba(58,11,20,.45)", marginBottom: 12 }}>We found this on Google — add it and we'll fill in the photo, address & rating.</div>
                 <div style={{ display: "flex", gap: 12, alignItems: "center", background: "#fff", border: "1px solid rgba(58,11,20,.13)", borderRadius: 14, padding: 12, marginBottom: 14 }}>
                   {suggest.photo ? <img src={suggest.photo} alt="" style={{ width: 72, height: 72, borderRadius: 11, objectFit: "cover", flexShrink: 0 }} /> : <div style={{ width: 72, height: 72, borderRadius: 11, background: "#F1EDE4", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "1.6rem", flexShrink: 0 }}>{CAT_EMOJI[String(mCat || "").toLowerCase()] || "📍"}</div>}
@@ -6707,7 +6744,7 @@ function SharedListView({ list, user, onClose }) {
               </>
             ) : (
               <>
-                <div style={{ fontFamily: "'Instrument Serif', Georgia, serif", fontSize: "1.1rem", color: "#3A0B14", marginBottom: 10 }}>Add a place</div>
+                <div style={{ ...TY.section, fontSize: "1.1rem", color: "#3A0B14", marginBottom: 10 }}>Add a place</div>
                 <input value={mName} onChange={e => { setMName(e.target.value); if (suggest) setSuggest(null); }} placeholder="Place name — e.g. Tangra" autoFocus style={slInput} />
                 <select value={mCat} onChange={e => setMCat(e.target.value)} style={{ ...slInput, marginTop: 8 }}>
                   <option value="">Category — none</option>
@@ -6783,7 +6820,7 @@ function FriendProfile({ user, friend, onClose }) {
   const grouped = saves.reduce((acc, s) => { const f = folderOf(s); (acc[f] = acc[f] || []).push(s); return acc; }, {});
   const folderNames = Object.keys(grouped).sort();
   const folderSaves = openFolder ? (grouped[openFolder] || []) : [];
-  const stat = (n, l) => <div style={{ textAlign: "center" }}><div style={{ fontSize: "1.15rem", fontWeight: 700, color: "#3A0B14" }}>{n}</div><div style={{ fontSize: 11, color: "rgba(58,11,20,.45)", textTransform: "uppercase", letterSpacing: "0.06em" }}>{l}</div></div>;
+  const stat = (n, l) => <div style={{ textAlign: "center" }}><div style={{ fontSize: "1.15rem", fontWeight: 600, color: "#3A0B14" }}>{n}</div><div style={{ fontSize: 11, color: "rgba(58,11,20,.45)", textTransform: "uppercase", letterSpacing: "0.1em" }}>{l}</div></div>;
 
   return (
     <div ref={fpSwipeRef} style={{ position: "fixed", inset: 0, background: "#FAF7F2", zIndex: 1200, overflowY: "auto", animation: "fadeIn 0.2s" }}>
@@ -6794,7 +6831,7 @@ function FriendProfile({ user, friend, onClose }) {
         <div style={{ display: "flex", alignItems: "center", gap: 14, marginTop: "0.75rem", marginBottom: 8 }}>
           <div style={{ width: 56, height: 56, borderRadius: "50%", background: "#3A0B14", color: "#fff", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 700, fontSize: 24, overflow: "hidden", flexShrink: 0, border: "2px solid #FAF7F2", boxShadow: "0 2px 8px rgba(0,0,0,.08)" }}>{friend.avatar_url ? <img src={friend.avatar_url} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : nameOf(friend).charAt(0).toUpperCase()}</div>
           <div style={{ flex: 1 }}>
-            <div style={{ fontFamily: "'Instrument Serif', Georgia, serif", fontSize: 26, lineHeight: 1, color: "#3A0B14" }}>{nameOf(friend)}</div>
+            <div style={{ ...TY.venue, fontSize: 26, lineHeight: 1, color: "#3A0B14" }}>{nameOf(friend)}</div>
             <div style={{ fontSize: 12, color: "rgba(58,11,20,.4)", marginTop: 4 }}>{saves.length} saves · {folderNames.length} lists · {friendCount} friends</div>
           </div>
         </div>
@@ -6810,7 +6847,7 @@ function FriendProfile({ user, friend, onClose }) {
                 <ListCover items={grouped[f]} height={220} />
                 <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: "55%", background: "linear-gradient(rgba(58,11,20,0), rgba(58,11,20,.82))", pointerEvents: "none" }} />
                 <div style={{ position: "absolute", left: 12, right: 12, bottom: 12, pointerEvents: "none" }}>
-                  <div style={{ fontFamily: "'Instrument Serif', Georgia, serif", fontSize: 24, lineHeight: 1.05, color: "#FAF7F2" }}>{f}</div>
+                  <VenueName style={{ ...TY.section, fontSize: 24, lineHeight: 1.05, color: "#FAF7F2" }}>{f}</VenueName>
                   <div style={{ fontSize: 11, fontWeight: 600, letterSpacing: "0.1em", textTransform: "uppercase", color: "#E9E4DA", marginTop: 4 }}>{grouped[f].length} spot{grouped[f].length !== 1 ? "s" : ""}</div>
                 </div>
               </button>
@@ -6822,7 +6859,7 @@ function FriendProfile({ user, friend, onClose }) {
             Tap a card to open its full detail page; save any to your own board. */}
         {openFolder && (
           <div style={{ marginTop: "1.25rem" }}>
-            <div style={{ fontFamily: "'Instrument Serif', Georgia, serif", fontSize: "1.1rem", color: "#3A0B14", marginBottom: 12 }}>{openFolder} ({folderSaves.length})</div>
+            <div style={{ ...TY.section, fontSize: "1.1rem", color: "#3A0B14", marginBottom: 12 }}>{openFolder} ({folderSaves.length})</div>
             {folderSaves.map(s => (
               <PhotoCard key={s.id} v={s} width="100%" height={250} nameSize={26} meta={[s.area, priceToPounds(s.price), s.google_rating ? `${s.google_rating} ★` : null].filter(Boolean).join(" · ")} onClick={() => setDetailSpot(s)} style={{ marginBottom: 14, scrollSnapAlign: "none" }}>
                 <div onClick={e => e.stopPropagation()} style={{ position: "absolute", right: 12, bottom: 12 }}>
@@ -6851,7 +6888,7 @@ function FriendProfile({ user, friend, onClose }) {
       {savePick && (
         <div onClick={() => { setSavePick(null); setNewFolder(""); }} style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.5)", display: "flex", alignItems: "flex-end", justifyContent: "center", zIndex: 1400, animation: "fadeIn 0.2s" }}>
           <div onClick={e => e.stopPropagation()} style={{ background: "#fff", borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: "1.25rem 1.25rem 1.75rem", width: "100%", maxWidth: 420, maxHeight: "72vh", overflowY: "auto", animation: "cardIn 0.25s ease" }}>
-            <div style={{ fontFamily: "'Instrument Serif', Georgia, serif", fontSize: "1.15rem", color: "#3A0B14", marginBottom: 3 }}>Save to which list?</div>
+            <div style={{ ...TY.section, fontSize: "1.15rem", color: "#3A0B14", marginBottom: 3 }}>Save to which list?</div>
             <div style={{ fontSize: 12, color: "rgba(58,11,20,.45)", marginBottom: 14, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{savePick.name}</div>
             <button disabled={busy} onClick={() => saveToMine(savePick, null)} style={{ display: "flex", alignItems: "center", gap: 10, width: "100%", textAlign: "left", padding: "11px 12px", borderRadius: 8, border: "1px solid rgba(58,11,20,.13)", background: "#FAF7F2", cursor: "pointer", marginBottom: 8 }}>
               <span style={{ fontSize: "1.1rem", width: 26, textAlign: "center" }}>✨</span>
@@ -7038,7 +7075,7 @@ function FriendFeed({ user, friends, onOpenFriend, onGoTab }) {
 
   const ink = "#3A0B14", muted = "rgba(58,11,20,.6)";
   const card = { display: "flex", flexDirection: "column", gap: 10 };
-  const serif = "'Instrument Serif', Georgia, serif";
+  const serif = MAN;
   const pill = (dark) => ({ height: 36, padding: "0 14px", borderRadius: 8, border: dark ? "none" : `1px solid ${ink}`, background: dark ? ink : "transparent", color: dark ? "#FAF7F2" : ink, fontSize: 13, fontWeight: 600, cursor: "pointer", flex: "none" });
   const savedPill = { ...pill(false), border: "none", background: "#F1EDE4", display: "inline-flex", alignItems: "center", cursor: "default" };
   const SaveBtn = ({ s, dark }) => myKeys.has(feedKey(s))
@@ -7056,7 +7093,7 @@ function FriendFeed({ user, friends, onOpenFriend, onGoTab }) {
 
   if (!friends.length) return (
     <div style={{ margin: "0 22px", ...card, alignItems: "flex-start" }}>
-      <div style={{ fontFamily: serif, fontSize: 24, lineHeight: 1.1 }}>Your feed fills up with friends</div>
+      <div style={{ ...TY.section, fontSize: 24, lineHeight: 1.1 }}>Your feed fills up with friends</div>
       <div style={{ fontSize: 15, color: muted, lineHeight: 1.45 }}>Add a friend to see what they're saving, and the places you both want to try.</div>
       <button onClick={() => onGoTab("friends")} style={pill(true)}>Add a friend</button>
     </div>
@@ -7082,12 +7119,12 @@ function FriendFeed({ user, friends, onOpenFriend, onGoTab }) {
               <FeedAvatar person={{ id: user.id, name: "You" }} size={30} ring={ink} />
               <div style={{ marginLeft: -8 }}><FeedAvatar person={common.friend} size={30} ring={ink} /></div>
             </div>
-            <span style={{ fontSize: 12, fontWeight: 600, letterSpacing: ".12em", textTransform: "uppercase", color: "rgba(250,247,242,.7)" }}>You & {common.friend.name || "Friend"} both saved</span>
+            <span style={{ fontSize: 12, fontWeight: 600, letterSpacing: "0.1em", textTransform: "uppercase", color: "rgba(250,247,242,.7)" }}>You & {common.friend.name || "Friend"} both saved</span>
           </div>
           <div onClick={() => setDetail(common.places[0])} style={{ display: "flex", gap: 14, alignItems: "center", cursor: "pointer" }}>
             <FeedThumb spot={common.places[0]} size={52} />
             <div style={{ display: "flex", flexDirection: "column", gap: 4, minWidth: 0 }}>
-              <div style={{ fontFamily: serif, fontSize: 23, lineHeight: 1.1 }}>{common.places[0].name}</div>
+              <div style={{ ...TY.venue, fontSize: 23, lineHeight: 1.1 }}>{common.places[0].name}</div>
               <div style={{ fontSize: 13, color: "rgba(250,247,242,.72)" }}>{[common.places[0].category, common.places[0].area, priceToPounds(common.places[0].price)].filter(Boolean).join(" · ")}</div>
             </div>
           </div>
@@ -7118,7 +7155,7 @@ function FriendFeed({ user, friends, onOpenFriend, onGoTab }) {
         const folder = folders.sort((a, b) => folders.filter(x => x === b).length - folders.filter(x => x === a).length)[0];
         return (
           <Fragment key={g.key}>
-            {header && <div style={{ fontSize: 12, fontWeight: 600, letterSpacing: ".12em", textTransform: "uppercase", color: muted, padding: "8px 4px 0" }}>{header}</div>}
+            {header && <div style={{ fontSize: 12, fontWeight: 600, letterSpacing: "0.1em", textTransform: "uppercase", color: muted, padding: "8px 4px 0" }}>{header}</div>}
             {g.items.length >= 3 ? (
               <div style={card}>
                 <Who uid={g.uid} at={g.at}><strong>{nameOf(g.uid)}</strong> saved {g.items.length} places{folder ? <> to <strong>{folder}</strong></> : ""}</Who>
@@ -7139,7 +7176,7 @@ function FriendFeed({ user, friends, onOpenFriend, onGoTab }) {
                   <PhotoCard v={it} width="100%" height={250} nameSize={26} meta={[it.category, it.area, it.google_rating ? `${it.google_rating} ★` : null, n >= 3 ? `saved by ${n} people` : null].filter(Boolean).join(" · ")} onClick={() => setDetail(it)} style={{ scrollSnapAlign: "none" }}>
                     <div onClick={e => e.stopPropagation()} style={{ position: "absolute", right: 12, bottom: 12 }}><SaveBtn s={it} /></div>
                   </PhotoCard>
-                  {it.note && <div style={{ background: "#FFFBF5", border: "1px solid rgba(58,11,20,.1)", borderRadius: 12, padding: "10px 12px", fontSize: 15, lineHeight: 1.45 }}><span style={{ fontFamily: serif, fontSize: 23, lineHeight: 0, color: "#7A1E33", verticalAlign: -4 }}>“</span> {it.note}</div>}
+                  {it.note && <div style={{ background: "#FFFBF5", border: "1px solid rgba(58,11,20,.1)", borderRadius: 12, padding: "10px 12px", fontSize: 15, lineHeight: 1.45 }}><span style={{ fontFamily: MAN, fontWeight: 700, fontSize: 23, lineHeight: 0, color: "#7A1E33", verticalAlign: -4 }}>“</span> {it.note}</div>}
                 </div>
               );
             })}
@@ -7152,7 +7189,7 @@ function FriendFeed({ user, friends, onOpenFriend, onGoTab }) {
       {listPick && (
         <div onClick={() => setListPick(null)} style={{ position: "fixed", inset: 0, background: "rgba(58,11,20,.5)", display: "flex", alignItems: "flex-end", justifyContent: "center", zIndex: 1400, animation: "fadeIn 0.2s" }}>
           <div onClick={e => e.stopPropagation()} style={{ background: "#FAF7F2", borderRadius: "20px 20px 0 0", padding: "18px 20px 32px", width: "100%", maxWidth: 420, maxHeight: "72vh", overflowY: "auto", animation: "sheetUp .36s cubic-bezier(.2,.95,.25,1)" }}>
-            <div style={{ fontFamily: serif, fontSize: 26, lineHeight: 1.05 }}>Add to which bucket list?</div>
+            <div style={{ ...TY.title, fontSize: 26 }}>Add to which bucket list?</div>
             <div style={{ fontSize: 13, color: muted, margin: "6px 0 14px" }}>{listPick.places.length} place{listPick.places.length !== 1 ? "s" : ""} · anything already on the list is skipped</div>
             {listPick.lists.map(l => (
               <button key={l.id} disabled={busy} onClick={() => addToList(l.id)} style={{ width: "100%", display: "flex", alignItems: "center", gap: 12, padding: "13px 2px", border: "none", borderTop: "1px solid rgba(58,11,20,.12)", background: "none", cursor: "pointer", textAlign: "left", color: ink }}>
@@ -7287,9 +7324,9 @@ function PeopleScreen({ user, onSavePlan, onShareSaved, tourTab }) {
   return (
     <div style={{ animation: "screenIn .32s cubic-bezier(.2,.9,.3,1)" }}>
       <div style={{ padding: "0 22px 4px" }}>
-        <div style={{ fontFamily: "'Unbounded', sans-serif", fontWeight: 900, fontSize: 30, lineHeight: 1.05, letterSpacing: "-0.03em", color: "#7A1E33" }}>People<span style={{ color: "#BAD2E8" }}>.</span></div>
+        <div style={{ fontFamily: "'Unbounded', sans-serif", fontWeight: 400, fontSize: 30, lineHeight: 1.05, letterSpacing: "-0.03em", color: "#7A1E33" }}>People<span style={{ color: "#BAD2E8" }}>.</span></div>
       </div>
-      <div style={{ padding: "0 22px 18px", fontSize: 11, fontWeight: 500, letterSpacing: "0.15em", textTransform: "uppercase", color: "rgba(58,11,20,.42)" }}>{connections.length} friend{connections.length !== 1 ? "s" : ""} · {shares.filter(s => !s.seen).length} new</div>
+      <div style={{ padding: "0 22px 18px", fontSize: 11, fontWeight: 600, letterSpacing: "0.1em", textTransform: "uppercase", color: "rgba(58,11,20,.42)" }}>{connections.length} friend{connections.length !== 1 ? "s" : ""} · {shares.filter(s => !s.seen).length} new</div>
 
       <div style={{ display: "flex", gap: 7, padding: "0 22px 20px" }}>
         <button onClick={() => setPTab("feed")} style={{ padding: "7px 14px", borderRadius: 8, background: pTab === "feed" ? "#3A0B14" : "transparent", color: pTab === "feed" ? "#FAF7F2" : "rgba(58,11,20,.55)", border: pTab === "feed" ? "none" : "1px solid rgba(58,11,20,.16)", fontSize: 12.5, fontWeight: 600, cursor: "pointer", transition: "all .2s" }}>Feed</button>
@@ -7306,8 +7343,8 @@ function PeopleScreen({ user, onSavePlan, onShareSaved, tourTab }) {
         <div style={{ padding: "0 22px" }}>
           <div style={{ padding: 16, background: "#3A0B14", color: "#FAF7F2", display: "flex", alignItems: "center", gap: 14, marginBottom: 18 }}>
             <div>
-              <div style={{ fontSize: 11, fontWeight: 500, letterSpacing: "0.16em", textTransform: "uppercase", opacity: 0.55 }}>Your friend code</div>
-              <div style={{ fontFamily: "'Instrument Serif', Georgia, serif", fontSize: 34, letterSpacing: "0.16em", marginTop: 4 }}>{myCode || "····"}</div>
+              <div style={{ fontSize: 11, fontWeight: 600, letterSpacing: "0.1em", textTransform: "uppercase", opacity: 0.55 }}>Your friend code</div>
+              <div style={{ ...TY.section, fontSize: 34, letterSpacing: "0.16em", marginTop: 4 }}>{myCode || "····"}</div>
             </div>
             <div style={{ flex: 1 }} />
             <button data-tour="invite" onClick={() => setShowConnect(true)} style={{ padding: "10px 15px", background: "#3A0B14", color: "#BAD2E8", border: "none", fontSize: 12.5, fontWeight: 600, cursor: "pointer" }}>Add friend</button>
@@ -7315,10 +7352,10 @@ function PeopleScreen({ user, onSavePlan, onShareSaved, tourTab }) {
 
           {connections.map(c => (
             <div key={c.id} onClick={() => setViewFriend(c)} style={{ display: "flex", alignItems: "center", gap: 13, padding: "14px 0", borderTop: "1px solid rgba(58,11,20,.13)", cursor: "pointer" }}>
-              <div style={{ width: 44, height: 44, borderRadius: "50%", background: "#3A0B14", color: "#BAD2E8", flex: "none", display: "flex", alignItems: "center", justifyContent: "center", fontFamily: "'Instrument Serif', Georgia, serif", fontSize: 22 }}>{c.avatar_url ? <img src={c.avatar_url} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", borderRadius: "50%" }} /> : nameOf(c).charAt(0).toUpperCase()}</div>
+              <div style={{ width: 44, height: 44, borderRadius: "50%", background: "#3A0B14", color: "#BAD2E8", flex: "none", display: "flex", alignItems: "center", justifyContent: "center", ...TY.venue, fontSize: 22 }}>{c.avatar_url ? <img src={c.avatar_url} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", borderRadius: "50%" }} /> : nameOf(c).charAt(0).toUpperCase()}</div>
               <div style={{ flex: 1 }}>
-                <div style={{ fontFamily: "'Instrument Serif', Georgia, serif", fontSize: 23 }}>{nameOf(c)}</div>
-                <div style={{ fontSize: 11, fontWeight: 500, letterSpacing: "0.13em", textTransform: "uppercase", color: "rgba(58,11,20,.45)", marginTop: 4 }}>Tap to see saves</div>
+                <div style={{ ...TY.venue, fontSize: 23 }}>{nameOf(c)}</div>
+                <div style={{ fontSize: 11, fontWeight: 600, letterSpacing: "0.1em", textTransform: "uppercase", color: "rgba(58,11,20,.45)", marginTop: 4 }}>Tap to see saves</div>
               </div>
               <div style={{ color: "rgba(58,11,20,.3)", fontSize: 19 }}>›</div>
             </div>
@@ -7332,11 +7369,11 @@ function PeopleScreen({ user, onSavePlan, onShareSaved, tourTab }) {
           <div onClick={() => setShowConnect(false)} style={{ position: "absolute", inset: 0, background: "rgba(58,11,20,.5)" }} />
           <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, background: "#FAF7F2", borderRadius: "20px 20px 0 0", padding: "14px 22px 34px", animation: "sheetUp .36s cubic-bezier(.2,.95,.25,1)", boxShadow: "0 -14px 40px rgba(58,11,20,.25)" }}>
             <div style={{ width: 36, height: 3, background: "rgba(58,11,20,.2)", margin: "0 auto 18px" }} />
-            <div style={{ fontFamily: "'Instrument Serif', Georgia, serif", fontSize: 32, lineHeight: 1, letterSpacing: "-0.015em", marginBottom: 8 }}>Add a friend</div>
+            <div style={{ ...TY.title, fontSize: 32,  marginBottom: 8 }}>Add a friend</div>
             <div style={{ fontSize: 15, color: "rgba(58,11,20,.55)", marginBottom: 18 }}>Four letters, no usernames. Swap codes and you'll see each other's saves.</div>
             <div style={{ display: "flex", gap: 8, marginBottom: 11 }}>
               {[0, 1, 2, 3].map(i => (
-                <div key={i} style={{ flex: 1, height: 62, border: `1px solid ${codeInput.length === i ? "#7A1E33" : "rgba(58,11,20,.18)"}`, background: "#fff", display: "flex", alignItems: "center", justifyContent: "center", fontFamily: "'Instrument Serif', Georgia, serif", fontSize: 28 }}>{codeInput[i] || "·"}</div>
+                <div key={i} style={{ flex: 1, height: 62, border: `1px solid ${codeInput.length === i ? "#7A1E33" : "rgba(58,11,20,.18)"}`, background: "#fff", display: "flex", alignItems: "center", justifyContent: "center", ...TY.num, fontSize: 28 }}>{codeInput[i] || "·"}</div>
               ))}
             </div>
             <input value={codeInput} onChange={e => setCodeInput(e.target.value.toUpperCase().replace(/[^A-Z]/g, "").slice(0, 4))} style={{ position: "absolute", opacity: 0, width: 1, height: 1 }} autoFocus />
@@ -7352,7 +7389,7 @@ function PeopleScreen({ user, onSavePlan, onShareSaved, tourTab }) {
         <div onClick={() => setViewing(null)} style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.42)", display: "flex", alignItems: "flex-end", justifyContent: "center", zIndex: 1100, animation: "fadeIn 0.2s" }}>
           <div onClick={e => e.stopPropagation()} style={{ background: "#FAF7F2", borderRadius: "22px 22px 0 0", padding: "1.25rem", paddingBottom: "calc(1.25rem + env(safe-area-inset-bottom))", width: "100%", maxWidth: 420, maxHeight: "70vh", overflowY: "auto", animation: "cardIn 0.25s ease" }}>
             <GuideTitle text={viewing.title} size={22} min={14} tone="cream" style={{ marginBottom: 4 }} />
-            <div style={{ fontSize: 11, fontWeight: 500, letterSpacing: "0.13em", textTransform: "uppercase", color: "rgba(58,11,20,.45)", marginBottom: 12 }}>from {nameOf(viewing.from)}</div>
+            <div style={{ fontSize: 11, fontWeight: 600, letterSpacing: "0.1em", textTransform: "uppercase", color: "rgba(58,11,20,.45)", marginBottom: 12 }}>from {nameOf(viewing.from)}</div>
             {viewing.kind === "plan" ? (
               <div style={{ fontSize: 15, color: "rgba(58,11,20,.6)" }}>{(viewing.payload?.plan?.stops || []).length} stops · {viewing.payload?.plan?.tagline || ""}</div>
             ) : (
@@ -7428,8 +7465,8 @@ function AppProductTour({ steps, step, onNext, onBack, onDone, onSkip }) {
       <div style={{ position: "fixed", inset: 0, background: (rect || !s.selector) ? "transparent" : "rgba(20,18,14,0.66)", pointerEvents: "auto" }} />
       {rect && <div style={hole} />}
       <div style={tip}>
-        <div style={{ fontSize: 11, textTransform: "uppercase", letterSpacing: "0.1em", color: "rgba(58,11,20,.45)", fontWeight: 700, marginBottom: 5 }}>Step {step + 1} of {steps.length}</div>
-        <div style={{ fontFamily: "'Instrument Serif', Georgia, serif", fontSize: "1.15rem", color: "#3A0B14", marginBottom: 5 }}>{s.title}</div>
+        <div style={{ fontSize: 11, textTransform: "uppercase", letterSpacing: "0.1em", color: "rgba(58,11,20,.45)", fontWeight: 600, marginBottom: 5 }}>Step {step + 1} of {steps.length}</div>
+        <div style={{ ...TY.section, fontSize: "1.15rem", color: "#3A0B14", marginBottom: 5 }}>{s.title}</div>
         <div style={{ fontSize: 15, color: "rgba(58,11,20,.6)", lineHeight: 1.5, marginBottom: 14 }}>{s.body}</div>
         <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
           <button onClick={onSkip} style={{ ...btn, background: "transparent", color: "rgba(58,11,20,.45)", padding: "9px 4px" }}>Skip</button>
@@ -8244,7 +8281,7 @@ export default function App() {
           <div style={{ position: "fixed", inset: 0, zIndex: 2900, background: "rgba(20,18,14,0.6)", display: "flex", alignItems: "center", justifyContent: "center", padding: 24, animation: "fadeIn .2s" }}>
             <div style={{ background: "#FAF7F2", borderRadius: 18, padding: "24px 22px 20px", width: "100%", maxWidth: 360, textAlign: "center", animation: "popIn 0.3s cubic-bezier(.2,.9,.3,1)" }}>
               <div style={{ fontFamily: "'Unbounded', sans-serif", fontWeight: 400, fontSize: 24, letterSpacing: "-0.03em", color: "#3A0B14", marginBottom: 10 }}>cu<span style={{ fontWeight: 900, color: "#7A1E33" }}>RATED</span><span style={{ fontWeight: 900, color: "#BAD2E8" }}>.</span></div>
-              <div style={{ fontFamily: "'Instrument Serif', Georgia, serif", fontSize: 28, lineHeight: 1.1, color: "#3A0B14", marginBottom: 8 }}>Want a quick tour?</div>
+              <div style={{ ...TY.title, fontSize: 28,  color: "#3A0B14", marginBottom: 8 }}>Want a quick tour?</div>
               <div style={{ fontSize: 15, color: "rgba(58,11,20,.6)", lineHeight: 1.5, marginBottom: 18 }}>Two minutes through saving a place, Discover, plans and friends.</div>
               <button onClick={() => { setTourPrompt(false); setTourStep(0); }} style={{ width: "100%", padding: 15, background: "#3A0B14", color: "#BAD2E8", border: "none", borderRadius: 8, fontSize: 16, fontWeight: 600, cursor: "pointer", marginBottom: 8 }}>Take the tour</button>
               <button onClick={() => setTourPrompt(false)} style={{ width: "100%", padding: 12, background: "transparent", color: "rgba(58,11,20,.55)", border: "none", fontSize: 15, fontWeight: 600, cursor: "pointer" }}>Not now</button>
