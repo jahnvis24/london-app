@@ -591,12 +591,19 @@ const styles = `
   .btn-ghost { background: none; border: none; color: #3A0B14; font-size: 15px; font-weight: 600; cursor: pointer; padding: 1rem 1.5rem 0; display: flex; align-items: center; gap: 5px; }
   .btn-ghost:hover { color: #000; }
 
-  .chip { padding: 8px 15px; border-radius: 8px; border: 1px solid rgba(58,11,20,.16); font-size: 12.5px; font-weight: 600; cursor: pointer; background: transparent; color: rgba(58,11,20,.6); transition: all 0.2s; display: flex; align-items: center; gap: 6px; user-select: none; }
+  /* Boutique label: ONE look for every tag, badge and chip. Light by default (lime wash on cream);
+     .tag--dark for anything sitting on a photo or dark surface. Selectable chips reuse it and
+     fill black-cherry when selected. */
+  .tag, .chip, .filter-chip, .pref-chip { font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size: 10.5px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.16em; line-height: 1; border-radius: 2px; border: 1px solid transparent; background: rgba(203,200,114,.58); color: #3A0B14; }
+  .tag { display: inline-block; padding: 5px 10px; white-space: nowrap; }
+  .tag--dark { background: rgba(203,200,114,.36); color: #F4EFE6; }
+  .tag--clip { overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 0 1 auto; }
+  .chip { padding: 0 14px; min-height: 36px; cursor: pointer; transition: all 0.2s; display: flex; align-items: center; gap: 6px; user-select: none; }
   .chip:hover { border-color: rgba(58,11,20,.4); }
   .chip:active { transform: scale(0.93); }
-  .chip.sel { background: #3A0B14; color: #FAF7F2; border-color: #3A0B14; }
+  .chip.sel { background: #3A0B14; color: #F4EFE6; border-color: #3A0B14; }
   .btn-outline:active { transform: scale(0.98); }
-  .chips { display: flex; flex-wrap: wrap; gap: 7px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
 
   .card { background: #FAF7F2; border: 1px solid rgba(58,11,20,.13); border-radius: 14px; padding: 1.25rem; }
 
@@ -621,8 +628,7 @@ const styles = `
   .result-title { font-family: 'Instrument Serif', Georgia, serif; font-size: 1.8rem; line-height: 1.15; color: #3A0B14; margin-bottom: 0.3rem; }
   .result-tagline { font-size: 16px; color: rgba(58,11,20,.55); line-height: 1.5; margin-bottom: 0.85rem; font-style: italic; }
   .result-meta { display: flex; gap: 1rem; font-size: 13px; color: rgba(58,11,20,.45); flex-wrap: wrap; }
-  .vibe-pills { display: flex; gap: 5px; flex-wrap: wrap; margin-top: 0.75rem; }
-  .vibe-pill { font-size: 11px; padding: 3px 9px; border-radius: 8px; border: 1px solid rgba(58,11,20,.18); color: rgba(58,11,20,.55); background: #fff; }
+  .vibe-pills { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 0.75rem; }
 
   .tab-bar { display: flex; border-bottom: 1px solid rgba(58,11,20,.13); background: #ffffff; }
   .tab { flex: 1; padding: 0.85rem; border: none; background: none; font-size: 13px; cursor: pointer; color: rgba(58,11,20,.45); border-bottom: 2px solid transparent; transition: all 0.15s; margin-bottom: -1px; }
@@ -647,7 +653,6 @@ const styles = `
   .stop-hook { font-size: 15px; color: rgba(58,11,20,.55); line-height: 1.5; }
   .stop-footer { display: flex; align-items: center; justify-content: space-between; padding: 10px 16px 12px; border-top: 1px solid rgba(58,11,20,.08); margin-top: 10px; min-height: 44px; }
   .stop-pills-row { display: flex; gap: 6px; flex-wrap: nowrap; overflow: hidden; flex: 1; min-width: 0; }
-  .stop-pill { font-size: 12px; padding: 4px 10px; border-radius: 8px; background: #BAD2E8; color: #3A0B14; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 0 1 auto; }
   .stop-booking { font-size: 11px; color: rgba(58,11,20,.45); }
   .why-fit { padding: 0 1.1rem 0.75rem; font-size: 12px; color: rgba(58,11,20,.45); font-style: italic; line-height: 1.4; border-top: 1px solid rgba(58,11,20,.13); padding-top: 0.55rem; }
   .transit { display: flex; align-items: center; gap: 8px; padding: 0 0.5rem; margin-bottom: 10px; color: rgba(58,11,20,.42); font-size: 12px; }
@@ -675,8 +680,8 @@ const styles = `
 
   .filter-row { display: flex; gap: 8px; overflow-x: auto; padding: 0 1.5rem 1rem; scrollbar-width: none; }
   .filter-row::-webkit-scrollbar { display: none; }
-  .filter-chip { min-height: 40px; padding: 0 16px; border-radius: 20px; border: 1.5px solid rgba(58,11,20,.22); font-family: inherit; font-size: 14px; font-weight: 600; cursor: pointer; background: transparent; color: #3A0B14; white-space: nowrap; transition: all 0.2s; flex-shrink: 0; }
-  .filter-chip.sel { background: #3A0B14; color: #BAD2E8; border-color: #3A0B14; }
+  .filter-chip { min-height: 40px; padding: 0 16px; display: inline-flex; align-items: center; cursor: pointer; white-space: nowrap; transition: all 0.2s; flex-shrink: 0; }
+  .filter-chip.sel { background: #3A0B14; color: #F4EFE6; border-color: #3A0B14; }
 
   .event-card { border-radius: 14px; overflow: hidden; margin-bottom: 10px; cursor: pointer; transition: transform 0.15s; animation: fadeUp 0.3s ease; }
   .event-card:hover { transform: translateY(-2px); }
@@ -704,8 +709,6 @@ const styles = `
   .feat-body { flex: 1; }
   .feat-title { font-size: 15px; font-weight: 500; color: #3A0B14; margin-bottom: 2px; }
   .feat-sub { font-size: 12px; color: rgba(58,11,20,.45); line-height: 1.35; }
-  .feat-badge { display: inline-block; font-size: 11px; padding: 2px 7px; border-radius: 8px; margin-top: 4px; background: #F1EDE4; color: #8b7355; }
-  .feat-badge.live { background: #E3EDF6; color: #7A1E33; }
 
   .toast { position: fixed; bottom: 90px; left: 50%; transform: translateX(-50%); background: #3A0B14; color: #ffffff; padding: 10px 20px; border-radius: 8px; font-size: 15px; white-space: nowrap; z-index: 999; pointer-events: none; opacity: 0; transition: opacity 0.2s; }
   .toast.show { opacity: 1; }
@@ -725,7 +728,6 @@ const styles = `
   .preview-field { display: flex; gap: 8px; margin-bottom: 6px; align-items: flex-start; }
   .preview-key { font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: rgba(58,11,20,.45); min-width: 80px; padding-top: 2px; font-weight: 500; }
   .preview-val { font-size: 15px; color: #3A0B14; line-height: 1.4; flex: 1; }
-  .zone-badge { display: inline-block; padding: 2px 10px; border-radius: 8px; font-size: 11px; font-weight: 500; background: #E3EDF6; color: #7A1E33; }
 
   /* ── ADMIN ── */
   .admin-card { border: 1px solid rgba(58,11,20,.13); border-radius: 14px; padding: 1rem; margin-bottom: 10px; background: #fff; box-shadow: 0 1px 4px rgba(0,0,0,0.06); animation: fadeUp 0.3s ease; }
@@ -738,10 +740,10 @@ const styles = `
 
   /* ── PREFERENCES ── */
   .pref-wrap { padding: 1.5rem; }
-  .pref-chip { padding: 8px 14px; border-radius: 8px; border: 1.5px solid rgba(58,11,20,.18); font-size: 15px; cursor: pointer; background: #fff; color: #4a4438; transition: all 0.15s; display: inline-flex; align-items: center; gap: 5px; }
-  .pref-chip.sel-blue { background: #5A7590; color: #3A0B14; border-color: #5A7590; }
-  .pref-chip.sel-yellow { background: #F0EAC8; color: #3A0B14; border-color: #F0EAC8; }
-  .pref-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 1.25rem; }
+  .pref-chip { padding: 0 14px; min-height: 36px; cursor: pointer; transition: all 0.15s; display: inline-flex; align-items: center; gap: 6px; }
+  .pref-chip.sel-blue { background: #3A0B14; color: #F4EFE6; border-color: #3A0B14; }
+  .pref-chip.sel-yellow { background: #3A0B14; color: #F4EFE6; border-color: #3A0B14; }
+  .pref-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 1.25rem; }
 
   @keyframes shimmer { 0%{background-position:-200px 0} 100%{background-position:calc(200px + 100%) 0} }
   .skel { background: linear-gradient(90deg, #F1EDE4 25%, #ede7db 37%, #F1EDE4 63%); background-size: 200px 100%; animation: shimmer 1.4s ease infinite; border-radius: 14px; }
@@ -1448,7 +1450,7 @@ function ResultScreen({ planId, planSource, result, times, ans, onRestart, onNew
           {(ans.area || "") && <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}><LineIcon name="pin" size={13} />{(ans.area || "").replace(/_/g, " ")}</span>}
         </div>
         <div className="vibe-pills">
-          {Object.entries(result.vibe_scores || {}).map(([k, v]) => <div key={k} className="vibe-pill">{k} {v}/10</div>)}
+          {Object.entries(result.vibe_scores || {}).map(([k, v]) => <Tag key={k}>{k} {v}/10</Tag>)}
         </div>
       </div>
       <div className="tab-bar">
@@ -1557,8 +1559,8 @@ function ResultScreen({ planId, planSource, result, times, ans, onRestart, onNew
                   })()}
                   <div className="stop-footer">
                     <div className="stop-pills-row">
-                      {stop.price_range && <span className="stop-pill">{stop.price_range}</span>}
-                      {stop.area && <span className="stop-pill">{String(stop.area).split(/[/,(·–-]/)[0].trim() || stop.area}</span>}
+                      {stop.price_range && <Tag className="tag--clip">{stop.price_range}</Tag>}
+                      {stop.area && <Tag className="tag--clip">{String(stop.area).split(/[/,(·–-]/)[0].trim() || stop.area}</Tag>}
                     </div>
                     {saveStopFn && <button onClick={() => { setSavedStops(prev => new Set(prev).add(idx)); saveStopFn(stop); }} aria-pressed={savedStops.has(idx) || !!stopSaved?.(stop)} style={{ border: "1.5px solid #3A0B14", background: savedStops.has(idx) || stopSaved?.(stop) ? "#3A0B14" : "transparent", color: savedStops.has(idx) || stopSaved?.(stop) ? "#BAD2E8" : "#3A0B14", fontSize: 12, fontWeight: 700, cursor: "pointer", fontFamily: "inherit", padding: "0 14px", minHeight: 36, borderRadius: 18, flexShrink: 0, whiteSpace: "nowrap", marginRight: 8, marginLeft: "auto" }}>{savedStops.has(idx) || stopSaved?.(stop) ? "♥ Saved" : "♡ Save"}</button>}
                     {!readOnly && <button onClick={() => findAlternatives(idx)} style={{ border: "none", background: "#3A0B14", color: "#BAD2E8", fontSize: 11, fontWeight: 700, cursor: "pointer", fontFamily: "inherit", padding: "5px 12px", borderRadius: 8, flexShrink: 0, whiteSpace: "nowrap" }}>↻ Swap</button>}
@@ -1895,7 +1897,7 @@ function SwipeDeck({ venues, preferences, onClose, onSave, onUnsave, onOpenSpot,
               {current.google_review_count > 0 && <div style={{ fontSize: 12, fontWeight: 600, color: "rgba(58,11,20,.4)", letterSpacing: "0.08em", textTransform: "uppercase", marginBottom: 10 }}>{current.google_review_count} Google reviews</div>}
               {current.vibe_tags?.length > 0 && (
                 <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginBottom: 16 }}>
-                  {sortTags(current.vibe_tags).map((t, i) => <span key={i} style={tagStyle(t, { padding: "5px 12px", borderRadius: 8, border: "1px solid rgba(58,11,20,.12)", fontSize: 12, color: "rgba(58,11,20,.55)" })}>{tagLabel(t)}</span>)}
+                  {sortTags(current.vibe_tags).map((t, i) => <Tag key={i}>{tagLabel(t)}</Tag>)}
                 </div>
               )}
               {current.address && <div style={{ fontSize: 13, color: "rgba(58,11,20,.45)", marginBottom: 8, display: "flex", alignItems: "flex-start", gap: 8 }}><span style={{ color: "rgba(58,11,20,.3)", flexShrink: 0 }}>📍</span> {current.address}</div>}
@@ -1923,8 +1925,8 @@ function SwipeDeck({ venues, preferences, onClose, onSave, onUnsave, onOpenSpot,
 const isTopPick = (v) => (v?.vibe_tags || []).includes("top_pick");
 const sortTags = (tags) => [...(tags || [])].sort((a, b) => (b === "top_pick") - (a === "top_pick"));
 const tagLabel = (t) => t === "top_pick" ? "Top Pick" : String(t).replace(/_/g, " ");
-const tagStyle = (t, base) => t === "top_pick" ? { ...base, background: "#7A1E33", color: "#BAD2E8", border: "none", fontWeight: 600 } : base;
-const TopPickBadge = ({ style }) => <span style={{ display: "inline-block", padding: "3px 8px", background: "#7A1E33", color: "#BAD2E8", fontSize: 11, fontWeight: 700, letterSpacing: "0.12em", textTransform: "uppercase", borderRadius: 8, verticalAlign: "middle", ...style }}>Top Pick</span>;
+const Tag = ({ dark, className = "", style, children, ...rest }) => <span className={`tag${dark ? " tag--dark" : ""}${className ? " " + className : ""}`} style={style} {...rest}>{children}</span>;
+const TopPickBadge = ({ dark, style }) => <Tag dark={dark} style={style}>Top Pick</Tag>;
 
 function priceToPounds(p) {
   if (!p) return null;
@@ -1950,7 +1952,7 @@ function PhotoCard({ v, width = 280, height = 350, onClick, badge, meta, nameSiz
     <div onClick={onClick} style={{ flex: "none", width, height, position: "relative", overflow: "hidden", borderRadius: 14, background: "#F1EDE4", cursor: onClick ? "pointer" : "default", scrollSnapAlign: "start", ...style }}>
       {v.photo_url && <img src={v.photo_url} alt="" loading="lazy" decoding="async" onLoad={e => { e.currentTarget.style.opacity = 1; }} style={{ width: "100%", height: "100%", objectFit: "cover", display: "block", opacity: 0, transition: "opacity .3s ease" }} />}
       <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: "55%", background: "linear-gradient(rgba(58,11,20,0), rgba(58,11,20,.82))", pointerEvents: "none" }} />
-      {b && <div style={{ position: "absolute", top: 12, left: 12, padding: "5px 10px", borderRadius: 8, background: "#7A1E33", color: "#BAD2E8", fontSize: 11, fontWeight: 700, letterSpacing: "0.12em", textTransform: "uppercase" }}>{b}</div>}
+      {b && <><div style={{ position: "absolute", left: 0, right: 0, top: 0, height: 72, background: "linear-gradient(rgba(58,11,20,.55), rgba(58,11,20,0))", pointerEvents: "none" }} /><div style={{ position: "absolute", top: 12, left: 12 }}><Tag dark>{b}</Tag></div></>}
       <div style={{ position: "absolute", left: 14, right: 14, bottom: 14, pointerEvents: "none" }}>
         <div style={{ fontFamily: "'Instrument Serif', Georgia, serif", fontSize: nameSize, lineHeight: 1.05, color: "#FAF7F2" }}>{v.name}</div>
         {line && <div style={{ fontSize: 11, fontWeight: 600, letterSpacing: "0.08em", textTransform: "uppercase", color: "#E9E4DA", marginTop: 5 }}>{line}</div>}
@@ -2021,7 +2023,8 @@ function GuideCard({ g, onOpen, badge = "Guide", unit = "places" }) {
       style={{ flex: "none", width: 280, height: 350, position: "relative", overflow: "hidden", borderRadius: 14, background: g.tint, padding: 0, border: "none", textAlign: "left", cursor: "pointer", scrollSnapAlign: "start", fontFamily: "inherit" }}>
       {cover && <img src={cover} alt="" loading="lazy" decoding="async" onLoad={e => { e.currentTarget.style.opacity = 1; }} style={{ width: "100%", height: "100%", objectFit: "cover", display: "block", opacity: 0, transition: "opacity .3s ease" }} />}
       <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: "62%", background: "linear-gradient(rgba(58,11,20,0), rgba(58,11,20,.85))", pointerEvents: "none" }} />
-      <div style={{ position: "absolute", top: 12, left: 12, padding: "5px 10px", borderRadius: 8, background: "#7A1E33", color: "#BAD2E8", fontSize: 11, fontWeight: 700, letterSpacing: "0.12em", textTransform: "uppercase" }}>{badge}</div>
+      <div style={{ position: "absolute", left: 0, right: 0, top: 0, height: 72, background: "linear-gradient(rgba(58,11,20,.55), rgba(58,11,20,0))", pointerEvents: "none" }} />
+      <div style={{ position: "absolute", top: 12, left: 12 }}><Tag dark>{badge}</Tag></div>
       <div style={{ position: "absolute", left: 14, right: 14, bottom: 14, pointerEvents: "none" }}>
         <div style={{ fontFamily: "'Instrument Serif', Georgia, serif", fontSize: 30, lineHeight: 1.05, color: "#FAF7F2", display: "-webkit-box", WebkitLineClamp: 3, WebkitBoxOrient: "vertical", overflow: "hidden" }}>{g.title}</div>
         <div style={{ fontSize: 11, fontWeight: 600, letterSpacing: "0.08em", textTransform: "uppercase", color: "#E9E4DA", marginTop: 6 }}>{g.curator ? `By ${g.curator} · ` : ""}{g.places.length} {unit}</div>
@@ -2171,8 +2174,8 @@ function GuideScreen({ g, onClose, onSave, onUnsave, onOpenSpot }) {
                 </div>
               </div>
               <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "10px 16px 14px", borderTop: "1px solid rgba(58,11,20,.06)", marginTop: 8 }}>
-                {price && <span style={{ padding: "4px 10px", borderRadius: 8, background: "#BAD2E8", fontSize: 12, fontWeight: 600, color: "#3A0B14" }}>{price}</span>}
-                {area && <span style={{ padding: "4px 10px", borderRadius: 8, background: "#BAD2E8", fontSize: 12, fontWeight: 600, color: "#3A0B14" }}>{area}</span>}
+                {price && <Tag>{price}</Tag>}
+                {area && <Tag>{area}</Tag>}
                 <button type="button" onClick={() => toggle(p, i)} aria-label={on ? `Remove ${v.name} from saves` : `Save ${v.name}`} aria-pressed={on}
                   style={{ marginLeft: "auto", minHeight: 40, padding: "0 16px", borderRadius: 20, border: "1.5px solid #3A0B14", background: on ? "#3A0B14" : "transparent", color: on ? "#BAD2E8" : "#3A0B14", fontFamily: "inherit", fontSize: 13, fontWeight: 700, cursor: "pointer", whiteSpace: "nowrap" }}>{on ? "♥ Saved" : "♡ Save"}</button>
               </div>
@@ -2732,7 +2735,7 @@ Each object must have this exact structure:
                 ["Address", venue.validated_address || venue.address],
                 ["Postcode", venue.postcode],
                 ["Area", venue.area],
-                ["Zone", venue.zone ? <span className="zone-badge">{venue.zone}</span> : null],
+                ["Zone", venue.zone ? <Tag>{venue.zone}</Tag> : null],
                 ["Category", venue.category],
                 ["Price", venue.price],
                 ["Rating", venue.google_rating ? `⭐ ${venue.google_rating} (${venue.google_review_count?.toLocaleString()} reviews)` : null],
@@ -2877,7 +2880,7 @@ function AdminScreen({ onBadgeUpdate }) {
               {item.comment && <div style={{ fontSize: 13, color: "rgba(58,11,20,.55)", marginBottom: "8px", lineHeight: 1.4 }}>{item.comment}</div>}
               {item.vibe_tags?.length > 0 && (
                 <div style={{ display: "flex", gap: "4px", flexWrap: "wrap", marginBottom: "8px" }}>
-                  {sortTags(item.vibe_tags).map(t => <span key={t} className="stop-pill" style={tagStyle(t, {})}>{tagLabel(t)}</span>)}
+                  {sortTags(item.vibe_tags).map(t => <Tag key={t} className="tag--clip">{tagLabel(t)}</Tag>)}
                 </div>
               )}
               {item.tiktok_url && (
@@ -3149,9 +3152,9 @@ function MeScreen({ user, preferences, setPreferences, isAdmin, onBadgeUpdate, a
       {tasteChips.length > 0 && (
         <div style={{ padding: "0 22px 22px" }}>
           <div style={{ fontFamily: "'Instrument Serif', Georgia, serif", fontSize: 24, marginBottom: 10 }}>Your taste</div>
-          <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
             {tasteChips.map((c, i) => (
-              <div key={i} style={{ padding: "7px 14px", borderRadius: 8, border: "1px solid rgba(58,11,20,.16)", fontSize: 15, color: "#3A0B14" }}>{c}</div>
+              <Tag key={i}>{c}</Tag>
             ))}
           </div>
         </div>
@@ -3551,7 +3554,7 @@ function SpotDetail({ spot, onClose, onShowOnMap, onMakePlan, user, onSpotUpdate
         <div style={{ position: "absolute", left: 22, right: onSaveToBoard ? 72 : 22, bottom: 56, pointerEvents: "none", zIndex: 4 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 8 }}>
             <span style={{ ...sf, fontSize: 12, fontWeight: 600, letterSpacing: "0.12em", textTransform: "uppercase", color: "#E9E4DA" }}>{[cap(cat), spot.area, pounds].filter(Boolean).join(" · ")}</span>
-            {isTopPick(spot) && <TopPickBadge style={{ fontSize: 11, padding: "4px 9px" }} />}
+            {isTopPick(spot) && <TopPickBadge dark />}
           </div>
           <div style={{ fontFamily: "'Instrument Serif', Georgia, serif", fontSize: 36, lineHeight: 1, color: "#FAF7F2", letterSpacing: "-0.01em" }}>{spot.name}</div>
         </div>
@@ -3568,7 +3571,7 @@ function SpotDetail({ spot, onClose, onShowOnMap, onMakePlan, user, onSpotUpdate
         <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 12, flexWrap: "wrap", ...sf, fontSize: 15, fontWeight: 600, color: "#3A0B14" }}>
           {(agg.avg || spot.google_rating) && <span style={{ display: "inline-flex", alignItems: "center", gap: 4 }}><svg width="14" height="14" viewBox="0 0 24 24"><path d={LINE_ICONS.star} fill="#7A1E33" /></svg>{agg.avg ? agg.avg.toFixed(1) : spot.google_rating}</span>}
           {agg.count > 0 && <span style={{ color: "rgba(58,11,20,.45)", fontWeight: 500 }}>{agg.count} {agg.count === 1 ? "rating" : "ratings"}</span>}
-          {spot.source_type && <span style={{ fontSize: 12, fontWeight: 500, padding: "3px 10px", borderRadius: 8, background: "#F1EDE4", color: "rgba(58,11,20,.45)" }}>{SOURCE_LABEL[spot.source_type] || `saved via ${spot.source_type}`}</span>}
+          {spot.source_type && <Tag>{SOURCE_LABEL[spot.source_type] || `saved via ${spot.source_type}`}</Tag>}
         </div>
 
         {/* Description, full */}
@@ -3586,9 +3589,9 @@ function SpotDetail({ spot, onClose, onShowOnMap, onMakePlan, user, onSpotUpdate
 
         {/* Vibe tags (Top pick shows on the photo) */}
         {spot.vibe_tags?.some(t => t !== "top_pick") && (
-          <div style={{ display: "flex", gap: 7, flexWrap: "wrap", marginBottom: 18 }}>
+          <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 18 }}>
             {spot.vibe_tags.filter(t => t !== "top_pick").map((t, i) => (
-              <span key={i} style={{ ...sf, padding: "5px 13px", borderRadius: 8, background: "#BAD2E8", color: "#3A0B14", fontSize: 13, fontWeight: 600 }}>{tagLabel(t)}</span>
+              <Tag key={i}>{tagLabel(t)}</Tag>
             ))}
           </div>
         )}
@@ -4959,15 +4962,15 @@ If multiple distinct venues are present, return a JSON array of such objects.`;
           {!dateLabel && v.event_time && <div style={{ fontSize: 11, color: "#7A1E33", marginTop: 3 }}>🕐 {v.event_time}</div>}
           {v.address && <div style={{ fontSize: 11, color: "#8a7e6e", marginTop: 3, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>📍 {v.address}</div>}
           {v.vibe_tags?.length > 0 && (
-            <div style={{ display: "flex", flexWrap: "wrap", gap: 4, marginTop: 5 }}>
-              {sortTags(v.vibe_tags).slice(0, 5).map((t, i) => <span key={i} style={tagStyle(t, { fontSize: 11, background: "#F1EDE4", color: "rgba(58,11,20,.55)", padding: "2px 7px", borderRadius: 8 })}>{tagLabel(t)}</span>)}
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 5 }}>
+              {sortTags(v.vibe_tags).slice(0, 5).map((t, i) => <Tag key={i}>{tagLabel(t)}</Tag>)}
             </div>
           )}
           <div style={{ display: "flex", gap: 10, marginTop: 6, alignItems: "center" }}>
             {v.source_url && (v.source_type === "tiktok" || v.source_type === "instagram") && <a href={v.source_url} target="_blank" rel="noreferrer" style={{ fontSize: 11, color: "#7A1E33", fontWeight: 500 }}>{SOURCE_ICON[v.source_type] || "🔗"} View source ↗</a>}
             {googleMapsUrl(v) && <a href={googleMapsUrl(v)} target="_blank" rel="noreferrer" style={{ fontSize: 11, color: "#7A1E33", fontWeight: 500 }}>📍 Maps</a>}
             {onMove && <button onClick={onMove} style={{ border: "none", background: "none", padding: 0, fontSize: 11, color: "rgba(58,11,20,.55)", fontWeight: 500, cursor: "pointer" }}>↪ Move</button>}
-            {draft && v._dup && <span style={{ fontSize: 11, color: "#fff", background: "#7A1E33", padding: "2px 7px", borderRadius: 8, fontWeight: 600 }}>Already saved</span>}
+            {draft && v._dup && <Tag>Already saved</Tag>}
             {draft && !v._google_found && <span style={{ fontSize: 11, color: "rgba(58,11,20,.35)" }}>Manual entry</span>}
           </div>
         </div>
@@ -5200,8 +5203,8 @@ If multiple distinct venues are present, return a JSON array of such objects.`;
                     </div>
                     {v.comment && <div style={{ fontFamily: "'DM Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif", fontSize: 15, lineHeight: 1.45, color: "rgba(58,11,20,.5)", marginBottom: 10 }}>{v.comment}</div>}
                     {v.vibe_tags?.length > 0 && (
-                      <div style={{ display: "flex", flexWrap: "wrap", gap: 5, marginBottom: 8 }}>
-                        {sortTags(v.vibe_tags).slice(0, 4).map((t, j) => <span key={j} style={tagStyle(t, { fontSize: 12, background: "#F1EDE4", color: "rgba(58,11,20,.5)", padding: "3px 9px", borderRadius: 8 })}>{tagLabel(t)}</span>)}
+                      <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginBottom: 8 }}>
+                        {sortTags(v.vibe_tags).slice(0, 4).map((t, j) => <Tag key={j}>{tagLabel(t)}</Tag>)}
                       </div>
                     )}
                   </div>
@@ -5890,7 +5893,7 @@ function Onboarding({ user, dbVenues, onDone }) {
     onDone(likedVenues.length);
   }
   const next = () => setStep(step + 1);
-  const chip = (sel) => ({ padding: "10px 16px", borderRadius: 8, border: sel ? "1.5px solid #7A1E33" : "1.5px solid rgba(58,11,20,.18)", background: sel ? "#7A1E33" : "#fff", color: sel ? "#fff" : "#4a4438", fontSize: 16, fontWeight: 600, cursor: "pointer", fontFamily: "inherit" });
+  const chip = (sel) => ({ padding: "0 14px", minHeight: 38, borderRadius: 2, border: "1px solid transparent", background: sel ? "#3A0B14" : "rgba(203,200,114,.58)", color: sel ? "#F4EFE6" : "#3A0B14", fontSize: 10.5, fontWeight: 600, letterSpacing: "0.16em", textTransform: "uppercase", lineHeight: 1, cursor: "pointer", fontFamily: "inherit" });
   const h = { fontFamily: "'Instrument Serif', Georgia, serif", fontSize: "1.7rem", color: "#3A0B14", marginBottom: 6 };
   const sub = { fontSize: 16, color: "rgba(58,11,20,.45)", marginBottom: 20, lineHeight: 1.5 };
   const showFooter = step >= 1 && step <= 3;
@@ -5922,7 +5925,7 @@ function Onboarding({ user, dbVenues, onDone }) {
         {step === 2 && (<>
           <div style={h}>What are you into?</div>
           <p style={sub}>Pick 3–4. We'll tune your recommendations around these.</p>
-          <div style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
             {INTERESTS.map(([l, e]) => <button key={l} onClick={() => toggleInterest(l)} style={chip(interests.includes(l))}>{e} {l}</button>)}
           </div>
         </>)}
@@ -5930,7 +5933,7 @@ function Onboarding({ user, dbVenues, onDone }) {
         {step === 3 && (<>
           <div style={h}>What's your taste?</div>
           <p style={sub}>Pick whatever sounds like you.</p>
-          <div style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
             {VIBES.map(l => <button key={l} onClick={() => toggleVibe(l)} style={chip(vibe.includes(l))}>{l}</button>)}
           </div>
         </>)}
@@ -6800,7 +6803,7 @@ function FriendProfile({ user, friend, onClose }) {
               <PhotoCard key={s.id} v={s} width="100%" height={250} nameSize={26} meta={[s.area, priceToPounds(s.price), s.google_rating ? `${s.google_rating} ★` : null].filter(Boolean).join(" · ")} onClick={() => setDetailSpot(s)} style={{ marginBottom: 14, scrollSnapAlign: "none" }}>
                 <div onClick={e => e.stopPropagation()} style={{ position: "absolute", right: 12, bottom: 12 }}>
                   {isSaved(s)
-                    ? <span style={{ padding: "7px 12px", borderRadius: 8, background: "rgba(250,247,242,.88)", color: "#7A1E33", fontSize: 12.5, fontWeight: 600 }}>Saved</span>
+                    ? <Tag dark>Saved</Tag>
                     : <button disabled={busy} onClick={() => setSavePick(s)} style={{ border: "none", background: "rgba(250,247,242,.88)", color: "#3A0B14", borderRadius: 8, padding: "7px 12px", fontSize: 12.5, fontWeight: 600, cursor: "pointer" }}>+ Save</button>}
                 </div>
               </PhotoCard>
