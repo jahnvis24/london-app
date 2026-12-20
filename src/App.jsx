@@ -1,4 +1,4 @@
-import { Fragment, createContext, useContext, useState, useEffect, useRef } from "react";
+import { Fragment, createContext, useContext, useState, useEffect, useLayoutEffect, useRef } from "react";
 import { createClient } from "@supabase/supabase-js";
 import { Capacitor } from "@capacitor/core";
 import { mp, mpIdentify, mpReset, mpSetInternal, hasLoggedInBefore, rememberLoggedIn, deviceType, utm, acquisitionSource, saveType, rememberShareOpen, shareConversion } from "./analytics.js";
@@ -625,7 +625,6 @@ const styles = `
 
   .result-hero { padding: 2rem 1.5rem 1.5rem; border-bottom: 1px solid rgba(58,11,20,.13); animation: fadeUp 0.4s ease; }
   .result-eyebrow { font-size: 11px; font-weight: 500; color: #7A1E33; text-transform: uppercase; letter-spacing: 0.12em; margin-bottom: 0.5rem; }
-  .result-title { font-family: 'Instrument Serif', Georgia, serif; font-size: 1.8rem; line-height: 1.15; color: #3A0B14; margin-bottom: 0.3rem; }
   .result-tagline { font-size: 16px; color: rgba(58,11,20,.55); line-height: 1.5; margin-bottom: 0.85rem; font-style: italic; }
   .result-meta { display: flex; gap: 1rem; font-size: 13px; color: rgba(58,11,20,.45); flex-wrap: wrap; }
   .vibe-pills { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 0.75rem; }
@@ -1441,7 +1440,7 @@ function ResultScreen({ planId, planSource, result, times, ans, onRestart, onNew
     <div>
       <div className="result-hero">
         <div className="result-eyebrow">{readOnly ? "✦ Curated itinerary" : "✦ Your curated plan"}</div>
-        <div className="result-title">{result.title}</div>
+        <GuideTitle text={result.title} size={28} min={16} tone="cream" style={{ marginBottom: "0.3rem" }} />
         <div className="result-tagline">{result.tagline}</div>
         {result._fewerStops && <div style={{ fontSize: 12, color: "rgba(58,11,20,.45)", marginTop: 4 }}>{result._fewerStops}</div>}
         <div className="result-meta">
@@ -1684,11 +1683,12 @@ function MyPlansScreen({ plans, onViewPlan, onNewPlan, onBarCrawl, onSchedule, d
             <div key={i} onClick={() => onViewPlan(plan)} style={{ marginBottom: 16, cursor: "pointer", overflow: "hidden" }}>
               <div style={{ position: "relative", aspectRatio: "4 / 5", borderRadius: 14, overflow: "hidden", background: cover ? "#3A0B14" : "linear-gradient(135deg, #3A0B14, #7A1E33)" }}>
                 {cover && <img src={cover} alt="" loading="lazy" decoding="async" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />}
-                <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: "55%", background: "linear-gradient(rgba(58,11,20,0), rgba(58,11,20,.82))" }} />
-                <div style={{ position: "absolute", top: 12, left: 12, padding: "5px 10px", borderRadius: 8, background: tint, color: "#FAF7F2", fontSize: 11, fontWeight: 700, letterSpacing: "0.12em", textTransform: "uppercase" }}>{tag}</div>
-                <div style={{ position: "absolute", left: 16, right: 16, bottom: 16 }}>
-                  <div style={{ fontFamily: "'Instrument Serif', Georgia, serif", fontSize: 30, color: "#FAF7F2", lineHeight: 1.05 }}>{plan.result.title}</div>
-                  <div style={{ fontSize: 11, fontWeight: 500, letterSpacing: "0.13em", textTransform: "uppercase", color: "rgba(250,247,242,.68)", marginTop: 6 }}>{stops.length} stop{stops.length !== 1 ? "s" : ""} · {plan.savedAt}</div>
+                <div style={{ position: "absolute", left: 0, right: 0, top: 0, height: 104, background: "linear-gradient(rgba(58,11,20,.72), rgba(58,11,20,0))", pointerEvents: "none" }} />
+                <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: "65%", background: "linear-gradient(rgba(58,11,20,0), rgba(58,11,20,.6) 40%, rgba(58,11,20,.94))" }} />
+                <div style={{ position: "absolute", top: 14, left: 14 }}><Tag dark>{tag}</Tag></div>
+                <div style={{ position: "absolute", left: 18, right: 18, bottom: 20 }}>
+                  <GuideTitle text={plan.result.title} size={30} />
+                  <div style={{ fontSize: 11, fontWeight: 600, letterSpacing: "0.1em", textTransform: "uppercase", color: "#E9E4DA", marginTop: 8 }}>{stops.length} stop{stops.length !== 1 ? "s" : ""} · {plan.savedAt}</div>
                 </div>
               </div>
             </div>
@@ -1705,7 +1705,7 @@ function PlanDetailView({ plan, onClose, onNewPlan, dbVenues, onUpdateResult, on
     <div ref={swipeRef} style={{ position: "fixed", inset: 0, zIndex: 1200, background: "#FAF7F2", overflowY: "auto", paddingBottom: 40, animation: "screenIn .32s cubic-bezier(.2,.9,.3,1)" }}>
       <div style={{ position: "sticky", top: 0, zIndex: 10, background: "#FAF7F2", padding: "14px 22px", display: "flex", alignItems: "center", gap: 12, borderBottom: "1px solid rgba(58,11,20,.1)" }}>
         <button onClick={onClose} style={{ width: 36, height: 36, border: "1px solid rgba(58,11,20,.18)", background: "none", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 18, cursor: "pointer" }}>←</button>
-        <div style={{ flex: 1, fontFamily: "'Instrument Serif', Georgia, serif", fontSize: 22, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{plan.result?.title || "Your plan"}</div>
+        <GuideTitle text={plan.result?.title || "Your plan"} size={15} min={11} tone="cream" style={{ flex: 1, minWidth: 0 }} />
       </div>
       <ResultScreen planId={plan.id} planSource="my_plans" result={plan.result} times={plan.times} ans={plan.ans} onRestart={onClose} onNewPlan={onNewPlan} dbVenues={dbVenues} onUpdateResult={onUpdateResult} onShare={onShare} onRate={onRate} scheduledDate={plan.scheduledDate} onSchedule={onSchedule} />
     </div>
@@ -1925,6 +1925,30 @@ function SwipeDeck({ venues, preferences, onClose, onSave, onUnsave, onOpenSpot,
 const isTopPick = (v) => (v?.vibe_tags || []).includes("top_pick");
 const sortTags = (tags) => [...(tags || [])].sort((a, b) => (b === "top_pick") - (a === "top_pick"));
 const tagLabel = (t) => t === "top_pick" ? "Top Pick" : String(t).replace(/_/g, " ");
+// One title style for every guide, featured list and itinerary: Unbounded 400 throughout,
+// a full stop in the accent colour, max two lines (balanced). If it would need a third line the
+// size steps down instead of truncating. tone: "photo" (on a photo/dark) or "cream" (on cream).
+function GuideTitle({ text, size, min = 14, tone = "photo", style }) {
+  const ref = useRef(null);
+  const [fs, setFs] = useState(size);
+  useLayoutEffect(() => {
+    const el = ref.current; if (!el) return;
+    const fit = () => {
+      let f = size;
+      el.style.fontSize = f + "px";
+      while (f > min && (el.scrollHeight > f * 1.02 * 2 + 2 || el.scrollWidth > el.clientWidth + 1)) { f -= 1; el.style.fontSize = f + "px"; }
+      setFs(f);
+    };
+    fit();
+    document.fonts?.load?.("400 20px Unbounded").then(fit).catch(() => {});
+  }, [text, size, min]);
+  const cream = tone === "cream";
+  return (
+    <div ref={ref} style={{ fontFamily: "'Unbounded', 'DM Sans', sans-serif", fontWeight: 400, fontStyle: "normal", letterSpacing: "-0.03em", lineHeight: 1.02, textWrap: "balance", margin: 0, fontSize: fs, color: cream ? "#3A0B14" : "#FAF7F2", ...style }}>
+      {String(text || "").replace(/\.\s*$/, "")}<span style={{ color: cream ? "#7A1E33" : "#BAD2E8" }}>.</span>
+    </div>
+  );
+}
 const Tag = ({ dark, className = "", style, children, ...rest }) => <span className={`tag${dark ? " tag--dark" : ""}${className ? " " + className : ""}`} style={style} {...rest}>{children}</span>;
 const TopPickBadge = ({ dark, style }) => <Tag dark={dark} style={style}>Top Pick</Tag>;
 
@@ -1952,7 +1976,7 @@ function PhotoCard({ v, width = 280, height = 350, onClick, badge, meta, nameSiz
     <div onClick={onClick} style={{ flex: "none", width, height, position: "relative", overflow: "hidden", borderRadius: 14, background: "#F1EDE4", cursor: onClick ? "pointer" : "default", scrollSnapAlign: "start", ...style }}>
       {v.photo_url && <img src={v.photo_url} alt="" loading="lazy" decoding="async" onLoad={e => { e.currentTarget.style.opacity = 1; }} style={{ width: "100%", height: "100%", objectFit: "cover", display: "block", opacity: 0, transition: "opacity .3s ease" }} />}
       <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: "55%", background: "linear-gradient(rgba(58,11,20,0), rgba(58,11,20,.82))", pointerEvents: "none" }} />
-      {b && <><div style={{ position: "absolute", left: 0, right: 0, top: 0, height: 72, background: "linear-gradient(rgba(58,11,20,.55), rgba(58,11,20,0))", pointerEvents: "none" }} /><div style={{ position: "absolute", top: 12, left: 12 }}><Tag dark>{b}</Tag></div></>}
+      {b && <><div style={{ position: "absolute", left: 0, right: 0, top: 0, height: 104, background: "linear-gradient(rgba(58,11,20,.72), rgba(58,11,20,0))", pointerEvents: "none" }} /><div style={{ position: "absolute", top: 12, left: 12 }}><Tag dark>{b}</Tag></div></>}
       <div style={{ position: "absolute", left: 14, right: 14, bottom: 14, pointerEvents: "none" }}>
         <div style={{ fontFamily: "'Instrument Serif', Georgia, serif", fontSize: nameSize, lineHeight: 1.05, color: "#FAF7F2" }}>{v.name}</div>
         {line && <div style={{ fontSize: 11, fontWeight: 600, letterSpacing: "0.08em", textTransform: "uppercase", color: "#E9E4DA", marginTop: 5 }}>{line}</div>}
@@ -2022,12 +2046,12 @@ function GuideCard({ g, onOpen, badge = "Guide", unit = "places" }) {
     <button type="button" onClick={onOpen} aria-label={`${g.title}, ${badge.toLowerCase()}${g.curator ? ` by ${g.curator}` : ""}, ${g.places.length} ${unit}`}
       style={{ flex: "none", width: 280, height: 350, position: "relative", overflow: "hidden", borderRadius: 14, background: g.tint, padding: 0, border: "none", textAlign: "left", cursor: "pointer", scrollSnapAlign: "start", fontFamily: "inherit" }}>
       {cover && <img src={cover} alt="" loading="lazy" decoding="async" onLoad={e => { e.currentTarget.style.opacity = 1; }} style={{ width: "100%", height: "100%", objectFit: "cover", display: "block", opacity: 0, transition: "opacity .3s ease" }} />}
-      <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: "62%", background: "linear-gradient(rgba(58,11,20,0), rgba(58,11,20,.85))", pointerEvents: "none" }} />
-      <div style={{ position: "absolute", left: 0, right: 0, top: 0, height: 72, background: "linear-gradient(rgba(58,11,20,.55), rgba(58,11,20,0))", pointerEvents: "none" }} />
-      <div style={{ position: "absolute", top: 12, left: 12 }}><Tag dark>{badge}</Tag></div>
-      <div style={{ position: "absolute", left: 14, right: 14, bottom: 14, pointerEvents: "none" }}>
-        <div style={{ fontFamily: "'Instrument Serif', Georgia, serif", fontSize: 30, lineHeight: 1.05, color: "#FAF7F2", display: "-webkit-box", WebkitLineClamp: 3, WebkitBoxOrient: "vertical", overflow: "hidden" }}>{g.title}</div>
-        <div style={{ fontSize: 11, fontWeight: 600, letterSpacing: "0.08em", textTransform: "uppercase", color: "#E9E4DA", marginTop: 6 }}>{g.curator ? `By ${g.curator} · ` : ""}{g.places.length} {unit}</div>
+      <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: "65%", background: "linear-gradient(rgba(58,11,20,0), rgba(58,11,20,.6) 40%, rgba(58,11,20,.94))", pointerEvents: "none" }} />
+      <div style={{ position: "absolute", left: 0, right: 0, top: 0, height: 104, background: "linear-gradient(rgba(58,11,20,.72), rgba(58,11,20,0))", pointerEvents: "none" }} />
+      <div style={{ position: "absolute", top: 14, left: 14 }}><Tag dark>{badge}</Tag></div>
+      <div style={{ position: "absolute", left: 18, right: 18, bottom: 20, pointerEvents: "none" }}>
+        <GuideTitle text={g.title} size={22} />
+        <div style={{ fontSize: 11, fontWeight: 600, letterSpacing: "0.1em", textTransform: "uppercase", color: "#E9E4DA", marginTop: 8 }}>{g.places.length} {unit === "places" ? "spots" : unit}</div>
       </div>
     </button>
   );
@@ -2131,7 +2155,7 @@ function GuideScreen({ g, onClose, onSave, onUnsave, onOpenSpot }) {
         <button type="button" onClick={onClose} aria-label="Back" style={{ ...roundBtn, left: 16 }}>←</button>
         <button type="button" onClick={share} aria-label="Share this guide" style={{ ...roundBtn, right: 16 }}><LineIcon name="link" size={18} color="#3A0B14" /></button>
         <div style={{ position: "absolute", left: 22, right: 22, bottom: 18, color: "#FAF7F2" }}>
-          <div style={{ fontFamily: "'Instrument Serif', Georgia, serif", fontSize: 34, lineHeight: 1.05 }}>{g.title}</div>
+          <GuideTitle text={g.title} size={34} min={16} />
           <div style={{ fontSize: 13, marginTop: 8, opacity: 0.85 }}>{g.curator ? `by ${g.curator} · ` : ""}{n} places</div>
           {g.credit && <div style={{ fontSize: 12, marginTop: 4, opacity: 0.7 }}>{g.credit}</div>}
         </div>
@@ -7327,7 +7351,7 @@ function PeopleScreen({ user, onSavePlan, onShareSaved, tourTab }) {
       {viewing && (
         <div onClick={() => setViewing(null)} style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.42)", display: "flex", alignItems: "flex-end", justifyContent: "center", zIndex: 1100, animation: "fadeIn 0.2s" }}>
           <div onClick={e => e.stopPropagation()} style={{ background: "#FAF7F2", borderRadius: "22px 22px 0 0", padding: "1.25rem", paddingBottom: "calc(1.25rem + env(safe-area-inset-bottom))", width: "100%", maxWidth: 420, maxHeight: "70vh", overflowY: "auto", animation: "cardIn 0.25s ease" }}>
-            <div style={{ fontFamily: "'Instrument Serif', Georgia, serif", fontSize: 24, color: "#3A0B14", marginBottom: 2 }}>{viewing.title}</div>
+            <GuideTitle text={viewing.title} size={22} min={14} tone="cream" style={{ marginBottom: 4 }} />
             <div style={{ fontSize: 11, fontWeight: 500, letterSpacing: "0.13em", textTransform: "uppercase", color: "rgba(58,11,20,.45)", marginBottom: 12 }}>from {nameOf(viewing.from)}</div>
             {viewing.kind === "plan" ? (
               <div style={{ fontSize: 15, color: "rgba(58,11,20,.6)" }}>{(viewing.payload?.plan?.stops || []).length} stops · {viewing.payload?.plan?.tagline || ""}</div>
