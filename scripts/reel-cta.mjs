@@ -1,6 +1,7 @@
-// Builds the 4 end-card frames for the Instagram reel CTA, 1080x1920 each.
-//   node scripts/reel-cta.mjs
-// Output: ~/Desktop/curated-social/reel-cta/frame-1..4.png
+// Builds the end-card frames for an Instagram reel CTA, 1080x1920 each.
+//   node scripts/reel-cta.mjs           → 2 frames (the short cut: hook+product, then end card)
+//   node scripts/reel-cta.mjs --long    → 4 frames (hook / product / plan / end card)
+// Output: ~/Desktop/curated-social/reel-cta/frame-1..N.png
 import { chromium } from 'playwright';
 import { mkdirSync } from 'node:fs';
 import { homedir } from 'node:os';
@@ -99,9 +100,30 @@ const frames = [
   </body>` },
 ];
 
+// Short cut: the magic moment and the end card. Two frames, about 2.5s on screen.
+const shortFrames = [
+  { name: 'frame-1', html: `<body>
+    <div class="kicker" style="margin-bottom:34px">Saving this won't help</div>
+    <div class="head">Screenshot it.<br>We find the <b>place</b>.</div>
+    <div style="margin-top:66px" class="card">
+      <img src="${V.host.photo}">
+      <div class="body">
+        <div class="nm">${V.host.name}</div>
+        <div class="mt">Wine bar · ${V.host.area} · ★ ${V.host.rating} · ${V.host.price}</div>
+      </div>
+    </div>
+    <div class="sub" style="margin-top:44px">Then it plans the whole night<br>around it.</div>
+    <div class="wm">cu<b>RATED</b><b style="color:${BLUE}">.</b></div>
+  </body>` },
+  { ...frames[3], name: 'frame-2' },
+];
+
+const useLong = process.argv.includes('--long');
+const chosen = useLong ? frames : shortFrames;
+
 const b = await chromium.launch();
 const p = await b.newPage({ viewport: { width: 1080, height: 1920 }, deviceScaleFactor: 1 });
-for (const f of frames) {
+for (const f of chosen) {
   await p.setContent(`<!DOCTYPE html><html><head><meta charset="utf-8">${head}</head>${f.html}</html>`, { waitUntil: 'networkidle' });
   await p.waitForTimeout(1200);
   await p.screenshot({ path: `${OUT}/${f.name}.png` });
