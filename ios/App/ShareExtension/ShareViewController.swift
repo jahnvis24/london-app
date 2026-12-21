@@ -22,6 +22,7 @@ final class ShareViewController: UIViewController {
         view.addSubview(label); view.addSubview(spinner)
         NSLayoutConstraint.activate([
             label.centerXAnchor.constraint(equalTo: view.centerXAnchor),
+            label.widthAnchor.constraint(lessThanOrEqualTo: view.widthAnchor, constant: -48),
             label.centerYAnchor.constraint(equalTo: view.centerYAnchor, constant: 14),
             spinner.centerXAnchor.constraint(equalTo: view.centerXAnchor),
             spinner.bottomAnchor.constraint(equalTo: label.topAnchor, constant: -12),
@@ -95,23 +96,29 @@ final class ShareViewController: UIViewController {
 
     private func finish(saved: Bool) {
         spinner.stopAnimating()
-        label.text = saved ? "Saved to Curated ✓" : "Nothing to save"
+        label.text = saved ? "Saved to Curated ✓\nOpen Curated to add it" : "Couldn't save that. Try a screenshot or a TikTok link."
+        label.numberOfLines = 0; label.textAlignment = .center
         if saved { openHostApp() }
-        DispatchQueue.main.asyncAfter(deadline: .now() + (saved ? 0.9 : 0.6)) { [weak self] in
+        DispatchQueue.main.asyncAfter(deadline: .now() + (saved ? 1.6 : 2.2)) { [weak self] in
             self?.extensionContext?.completeRequest(returningItems: [], completionHandler: nil)
         }
     }
 
     /// Best effort: bring Curated to the front so the shared item is picked up straight away.
-    /// Share extensions have no public API for this, so walk the responder chain. If it doesn't
-    /// work the item is still safe in the Inbox and is imported next time the app opens.
+    /// Share extensions have no public API for this, so walk the responder chain to the
+    /// UIApplication and call open(_:options:completionHandler:) with all three arguments
+    /// (perform(_:with:with:) can't pass a third, which would crash). If it doesn't work the
+    /// item is still safe in the Inbox and is imported next time the app opens.
     private func openHostApp() {
         guard let url = URL(string: "curated://shared") else { return }
         let selector = NSSelectorFromString("openURL:options:completionHandler:")
+        typealias OpenFn = @convention(c) (AnyObject, Selector, URL, NSDictionary, AnyObject?) -> Void
         var responder: UIResponder? = self
         while let r = responder {
-            if r.responds(to: selector), String(describing: type(of: r)).contains("Application") {
-                _ = r.perform(selector, with: url, with: [:] as NSDictionary)
+            if String(describing: type(of: r)) == "UIApplication", r.responds(to: selector) {
+                let imp = r.method(for: selector)
+                let fn = unsafeBitCast(imp, to: OpenFn.self)
+                fn(r, selector, url, [:], nil)
                 return
             }
             responder = r.next
