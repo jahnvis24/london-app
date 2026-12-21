@@ -4806,8 +4806,25 @@ If multiple distinct venues are present, return a JSON array of such objects.`;
     setCaptureOpen(false);
   }
 
+  // Street View photo for a venue Google has no usable Places photo for. Only when we have a street
+  // address to look up; the server checks imagery exists and stays under the free monthly allowance.
+  async function fetchStreetView(d) {
+    if (d._svTried) return null;
+    d._svTried = true;
+    let address = (d.address || "").trim();
+    if (!address && /^\d+[a-z]?\s+\S/i.test((d.name || "").trim())) address = d.name.trim();
+    if (address.length < 6) return null;
+    if (!/london/i.test(address)) address += ", London";
+    try {
+      const r = await fetch("/api/saved-tools", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ tool: "streetview", address }) });
+      const j = await r.json();
+      if (j.found && j.url) return j.url;
+    } catch {}
+    return null;
+  }
+
   async function resolvePhoto(d) {
-    // Prefer the Google Places photo, then the TikTok/IG cover, then the screenshot itself.
+    // Photo order: Google Places photo, TikTok/IG cover, Street View (under the monthly free cap), then the screenshot.
     if (d.google_place_id) {
       try {
         const r = await fetch("/api/saved-tools", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ tool: "image", place_id: d.google_place_id }) });
@@ -4822,6 +4839,8 @@ If multiple distinct venues are present, return a JSON array of such objects.`;
         if (j.found && j.url) return j.url;
       } catch {}
     }
+    const sv = await fetchStreetView(d);
+    if (sv) return sv;
     if (d._screenshot_b64) {
       try {
         const r = await fetch("/api/saved-tools", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ tool: "image", image_base64: d._screenshot_b64, content_type: "image/jpeg" }) });
@@ -4842,6 +4861,11 @@ If multiple distinct venues are present, return a JSON array of such objects.`;
         const j = await r.json();
         if (j.found && j.url) { d.photo_url = j.url; d._previewImage = j.url; return d; }
       } catch {}
+    }
+    // Google had no usable photo: Street View next (screenshot-sourced spots; TikTok/IG keep their cover).
+    if (!d._cover_url) {
+      const sv = await fetchStreetView(d);
+      if (sv) { d.photo_url = sv; d._previewImage = sv; return d; }
     }
     if (!d._previewImage) {
       const url = await resolvePhoto(d);

@@ -1,4 +1,5 @@
 import { uploadPhoto } from './_storage.mjs';
+import { takeMonthlyAllowance } from './_usage.mjs';
 import { requireUser, applyCors } from './_auth.mjs';
 import Anthropic from '@anthropic-ai/sdk';
 import { fetchFirstPlacePhoto } from './_places.mjs';
@@ -41,6 +42,7 @@ export default async function handler(req, res) {
   const tool = req.body?.tool;
   try {
     if (tool === 'image') return await handleImage(req, res);
+    if (tool === 'streetview') return await handleStreetView(req, res);
     if (tool === 'maps') return await handleMaps(req, res);
     if (tool === 'instagram') return await handleInstagram(req, res);
     if (tool === 'photos') return await handlePhotos(req, res);
@@ -95,6 +97,37 @@ async function handleImage(req, res) {
   const key = `saves/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
   const blob = await uploadPhoto(key, buffer, contentType);
   return res.status(200).json({ found: true, url: blob.url });
+}
+
+// Street View is the photo of last resort when Google has no usable Places photo for a venue.
+// Google's Street View Static API is free for the first 10,000 images a month and $7 per 1,000
+// after that, so we stop well short of the free allowance (monthly cap below) and the client then
+// falls back to the screenshot. The metadata check is free and tells us if imagery exists.
+const STREETVIEW_MONTHLY_CAP = 9500;
+async function handleStreetView(req, res) {
+  const apiKey = process.env.GOOGLE_PLACES_KEY;
+  if (!apiKey) throw new Error('Google key not configured');
+  const address = String(req.body?.address || '').trim().slice(0, 200);
+  if (address.length < 6) return res.status(400).json({ error: 'address required' });
+  const loc = encodeURIComponent(address);
+
+  // 1. Free: is there outdoor Street View imagery at this address?
+  const mr = await fetch(`https://maps.googleapis.com/maps/api/streetview/metadata?location=${loc}&source=outdoor&key=${apiKey}`);
+  const meta = await mr.json();
+  if (meta.status !== 'OK') return res.status(200).json({ found: false, reason: 'no_imagery' });
+
+  // 2. Billable from here: only if we are still under this month's allowance.
+  if (!(await takeMonthlyAllowance('streetview', STREETVIEW_MONTHLY_CAP))) {
+    return res.status(200).json({ found: false, reason: 'monthly_cap' });
+  }
+  const ir = await fetch(`https://maps.googleapis.com/maps/api/streetview?size=640x400&location=${loc}&fov=80&source=outdoor&key=${apiKey}`);
+  const type = ir.headers.get('content-type') || '';
+  if (!ir.ok || !type.startsWith('image/')) return res.status(200).json({ found: false, reason: 'fetch_failed' });
+  const buffer = Buffer.from(await ir.arrayBuffer());
+  if (!buffer.length || buffer.length > MAX_IMAGE_BYTES) return res.status(200).json({ found: false, reason: 'fetch_failed' });
+  const key = `streetview/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.jpg`;
+  const blob = await uploadPhoto(key, buffer, 'image/jpeg');
+  return res.status(200).json({ found: true, url: blob.url, source: 'streetview' });
 }
 
 // Pulls the caption + thumbnail from a public Instagram post via its Open Graph
