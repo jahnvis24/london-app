@@ -153,6 +153,19 @@ const PRICE_MAP = {
   'PRICE_LEVEL_VERY_EXPENSIVE': '£70pp+'
 };
 
+// The London fence makes Google return the nearest lookalike for places outside
+// it ("The Fat Duck" -> "The Fat Badger"). Every meaningful word of the name we
+// searched for must appear in Google's name, or it's treated as not found.
+const STOP = new Set(['the', 'le', 'la', 'les', 'de', 'du', 'des', 'and', 'london', 'bar', 'restaurant', 'cafe', 'pub', 'wine', 'ltd']);
+const norm = (x) => String(x || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/['’`]/g, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+function nameMatches(query, candidate, area) {
+  const areaWords = new Set(norm(area).split(' '));
+  const words = norm(query).split(' ').filter(w => w.length >= 2 && !STOP.has(w) && !areaWords.has(w));
+  if (!words.length) return true;
+  const c = ' ' + norm(candidate) + ' ';
+  return words.every(w => c.includes(' ' + w) || c.includes(w + ' '));
+}
+
 // Text Search with an IDs-only field mask is free; it only finds the place.
 async function findPlaceId(query, apiKey) {
   const resp = await fetch('https://places.googleapis.com/v1/places:searchText', {
@@ -204,7 +217,10 @@ export default async function handler(req, res) {
     // Manual adds want Google's written summary, which the cache doesn't hold.
     if (!describe) {
       const cached = await fromCache(placeId);
-      if (cached) return res.status(200).json(cached);
+      if (cached) {
+        if (!nameMatches(name, cached.validated_name, area)) return res.status(200).json({ found: false, message: 'No matching place found in London' });
+        return res.status(200).json(cached);
+      }
     }
 
     if (!(await takeMonthlyAllowance('places_details', DETAILS_MONTHLY_CAP))) {
@@ -219,6 +235,7 @@ export default async function handler(req, res) {
     });
     if (!dResp.ok) return res.status(200).json({ found: false, message: `Google details ${dResp.status}` });
     const place = await dResp.json();
+    if (!nameMatches(name, place.displayName?.text, area)) return res.status(200).json({ found: false, message: 'No matching place found in London' });
 
     const address = place.formattedAddress || '';
     const postcodeMatch = address.match(/[A-Z]{1,2}\d{1,2}[A-Z]?\s?\d[A-Z]{2}/i);
