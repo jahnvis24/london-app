@@ -9,7 +9,7 @@ const OUT = `${homedir()}/Desktop/curated-social/reel-cta`;
 mkdirSync(OUT, { recursive: true });
 
 const CHERRY = '#3A0B14', CREAM = '#FAF7F2', BLUE = '#BAD2E8', WINE = '#7A1E33';
-const HANDLE = '@curated.london';   // placeholder — ask the owner for the real handle
+const HANDLE = '@getcurateduk';
 
 const V = {
   host: { name: 'Høst', area: 'Lower Clapton', rating: '4.9', price: '£15–35pp',
