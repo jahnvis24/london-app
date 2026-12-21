@@ -4560,10 +4560,9 @@ If multiple distinct venues are present, return a JSON array of such objects.`;
       website: found?.website || null,
       opening_hours: found?.opening_hours || null,
       _google_found: !!found,
-      // Thumbnail to show *before* saving: the TikTok/IG cover. A screenshot is never used as a venue
-      // photo (it looks wrong); places Google can't match show the category placeholder instead.
-      // Google photos get filled in by withPreviewPhoto() during parse.
-      _previewImage: extra?._cover_url || null,
+      // Real thumbnail to show *before* saving: the screenshot itself, or the TikTok/IG cover.
+      // Google-only sources get their photo filled in by withPreviewPhoto() during parse.
+      _previewImage: extra?._screenshot_b64 ? `data:image/jpeg;base64,${extra._screenshot_b64}` : (extra?._cover_url || null),
       ...extra, // source_type, source_url, tiktok_url, _screenshot_b64, _cover_url
     };
   }
@@ -4808,7 +4807,7 @@ If multiple distinct venues are present, return a JSON array of such objects.`;
   }
 
   async function resolvePhoto(d) {
-    // Prefer the Google Places photo, then the TikTok/IG cover. Never use a screenshot as the venue image.
+    // Prefer the Google Places photo, then the TikTok/IG cover, then the screenshot itself.
     if (d.google_place_id) {
       try {
         const r = await fetch("/api/saved-tools", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ tool: "image", place_id: d.google_place_id }) });
@@ -4819,6 +4818,13 @@ If multiple distinct venues are present, return a JSON array of such objects.`;
     if (d._cover_url) {
       try {
         const r = await fetch("/api/saved-tools", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ tool: "image", image_url: d._cover_url }) });
+        const j = await r.json();
+        if (j.found && j.url) return j.url;
+      } catch {}
+    }
+    if (d._screenshot_b64) {
+      try {
+        const r = await fetch("/api/saved-tools", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ tool: "image", image_base64: d._screenshot_b64, content_type: "image/jpeg" }) });
         const j = await r.json();
         if (j.found && j.url) return j.url;
       } catch {}
@@ -5261,7 +5267,7 @@ If multiple distinct venues are present, return a JSON array of such objects.`;
               const cat = (v.category || "experience").toLowerCase();
               const photoSrc = v.photo_url || v._previewImage;
               return (
-                <div key={i} onClick={() => setDetailSpot(v)} style={{ marginBottom: 18, background: "#fff", borderRadius: 14, border: "1px solid rgba(58,11,20,.16)", overflow: "hidden", boxShadow: "0 4px 16px rgba(58,11,20,.16)", cursor: "pointer" }}>
+                <div key={i} onClick={() => setDetailSpot(v)} style={{ marginBottom: 18, background: "#fff", borderRadius: 14, border: "1px solid rgba(58,11,20,.1)", overflow: "hidden", boxShadow: "0 2px 8px rgba(58,11,20,.08)", cursor: "pointer" }}>
                   <div style={{ position: "relative", height: 200, background: "#F1EDE4" }}>
                     {photoSrc
                       ? <img src={photoSrc} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
