@@ -103,8 +103,8 @@ const frames = [
 // Short cut: the magic moment and the end card. Two frames, about 2.5s on screen.
 const shortFrames = [
   { name: 'frame-1', html: `<body>
-    <div class="kicker" style="margin-bottom:34px">Saving this won't help</div>
-    <div class="head">Screenshot it.<br>We find the <b>place</b>.</div>
+    <div class="kicker" style="margin-bottom:34px">You'll never find it again</div>
+    <div class="head">Stop losing<br><b>places</b>.</div>
     <div style="margin-top:66px" class="card">
       <img src="${V.host.photo}">
       <div class="body">
@@ -112,7 +112,7 @@ const shortFrames = [
         <div class="mt">Wine bar · ${V.host.area} · ★ ${V.host.rating} · ${V.host.price}</div>
       </div>
     </div>
-    <div class="sub" style="margin-top:44px">Then it plans the whole night<br>around it.</div>
+    <div class="sub" style="margin-top:44px">Screenshot it and it's saved,<br>with the address.</div>
     <div class="wm">cu<b>RATED</b><b style="color:${BLUE}">.</b></div>
   </body>` },
   { ...frames[3], name: 'frame-2' },
