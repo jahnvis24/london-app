@@ -190,8 +190,23 @@ async function handlePhotos(req, res) {
     const npj = await np.json();
     const photoNames = (npj.photos || []).slice(0, 8).map(p => p.name).filter(Boolean);
     if (photoNames.length) {
-      const urls = photoNames.map(name => `https://places.googleapis.com/v1/${name}/media?maxWidthPx=1200&key=${apiKey}`);
-      return res.status(200).json({ found: true, urls });
+      // Never send the API key to the browser: ask Google for each photo's direct
+      // googleusercontent link (skipHttpRedirect) server-side and return only that.
+      const resolved = await Promise.all(photoNames.map(async name => {
+        try {
+          const m = await fetch(`https://places.googleapis.com/v1/${name}/media?maxWidthPx=1200&skipHttpRedirect=true`, {
+            headers: { 'X-Goog-Api-Key': apiKey },
+          });
+          if (!m.ok) return null;
+          const uri = (await m.json())?.photoUri;
+          return typeof uri === 'string' && uri.startsWith('https://') && !/[?&]key=/.test(uri) ? uri : null;
+        } catch { return null; }
+      }));
+      // `indexes` = each url's position in Google's photo list (the app uses it to skip the
+      // photo already shown as the card photo).
+      const urls = [], indexes = [];
+      resolved.forEach((u, i) => { if (u) { urls.push(u); indexes.push(i); } });
+      if (urls.length) return res.status(200).json({ found: true, urls, indexes });
     }
   } catch (e) { /* fall through to legacy */ }
 

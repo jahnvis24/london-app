@@ -3571,7 +3571,7 @@ function SpotDetail({ spot, onClose, onShowOnMap, onMakePlan, user, onSpotUpdate
         // The card photo is a stored copy of one of these Google photos ("-g<index>" in its
         // file name), so drop that one from the gallery instead of showing it twice.
         const gi = (spot.photo_url || "").match(/-g(\d+)\.(?:jpe?g|png|webp)$/i);
-        const extra = gi ? (j.urls || []).filter((_, i) => i !== Number(gi[1])) : (j.urls || []);
+        const extra = gi ? (j.urls || []).filter((_, i) => (j.indexes ? j.indexes[i] : i) !== Number(gi[1])) : (j.urls || []);
         if (j.found && j.urls?.length) { if (active) setPhotos(prev => [...new Set([...prev, ...extra])]); return; }
       }
       // Place ID missing or stale — re-enrich by name to get a fresh one
