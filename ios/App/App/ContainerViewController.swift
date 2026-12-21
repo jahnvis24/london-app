@@ -32,6 +32,8 @@ class ContainerViewController: UIViewController {
 class BridgeViewController: CAPBridgeViewController {
     override func capacitorDidLoad() {
         super.capacitorDidLoad()
+        // Reads items dropped in the shared App Group by the Share Extension.
+        bridge?.registerPluginInstance(SharedInboxPlugin())
         // The web view already sits inside the safe area, so no extra insets, and no
         // rubber-band bounce (it stretched the page and tab bar at the end of a scroll).
         webView?.scrollView.contentInsetAdjustmentBehavior = .never
