@@ -4207,7 +4207,7 @@ function TourSpotlight({ targetRef, step, last, onDone, onSkip }) {
   );
 }
 
-function SavedScreen({ user, onBuildPlan, onShare, onBarCrawl, openSignal, calendarSignal, visible, tourCapture, replayImportSignal, dbVenues, plans: parentPlans }) {
+function SavedScreen({ user, onOpenSaves, onBuildPlan, onShare, onBarCrawl, openSignal, calendarSignal, visible, tourCapture, replayImportSignal, dbVenues, plans: parentPlans }) {
   const [saves, setSaves] = useState([]);
   const [loading, setLoading] = useState(true);
   const [mediaType, setMediaType] = useState("tiktok"); // tiktok | instagram | screenshot | maps | mapslist
@@ -4498,6 +4498,8 @@ function SavedScreen({ user, onBuildPlan, onShare, onBarCrawl, openSignal, calen
       const queue = window.__curatedShares || [];
       if (!queue.length) return;
       window.__curatedShares = [];
+      // Bring the user to Saves so they can watch the checks run instead of sitting on Discover.
+      if (onOpenSaves) onOpenSaves();
       for (const sh of queue) {
         if (sh.kind === "image") { setMediaType("screenshot"); setCaptureTab("screenshot"); setCaptureOpen(true); handleParseRef.current([sh.file], "screenshot"); }
         else if (/tiktok\.com|instagram\.com/i.test(sh.text || "")) { setMediaType(sh.text.includes("instagram.com") ? "instagram" : "tiktok"); setTextInput(sh.text); setCaptureTab("link"); setCaptureOpen(true); }
@@ -4558,9 +4560,10 @@ If multiple distinct venues are present, return a JSON array of such objects.`;
       website: found?.website || null,
       opening_hours: found?.opening_hours || null,
       _google_found: !!found,
-      // Real thumbnail to show *before* saving: the screenshot itself, or the TikTok/IG cover.
-      // Google-only sources get their photo filled in by withPreviewPhoto() during parse.
-      _previewImage: extra?._screenshot_b64 ? `data:image/jpeg;base64,${extra._screenshot_b64}` : (extra?._cover_url || null),
+      // Thumbnail to show *before* saving: the TikTok/IG cover. A screenshot is never used as a venue
+      // photo (it looks wrong); places Google can't match show the category placeholder instead.
+      // Google photos get filled in by withPreviewPhoto() during parse.
+      _previewImage: extra?._cover_url || null,
       ...extra, // source_type, source_url, tiktok_url, _screenshot_b64, _cover_url
     };
   }
@@ -4805,8 +4808,7 @@ If multiple distinct venues are present, return a JSON array of such objects.`;
   }
 
   async function resolvePhoto(d) {
-    // Prefer Google Places photo. Only fall back to screenshot/cover for single-venue screenshots
-    // (where the screenshot IS the venue photo). Never use a list screenshot as the venue image.
+    // Prefer the Google Places photo, then the TikTok/IG cover. Never use a screenshot as the venue image.
     if (d.google_place_id) {
       try {
         const r = await fetch("/api/saved-tools", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ tool: "image", place_id: d.google_place_id }) });
@@ -4817,13 +4819,6 @@ If multiple distinct venues are present, return a JSON array of such objects.`;
     if (d._cover_url) {
       try {
         const r = await fetch("/api/saved-tools", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ tool: "image", image_url: d._cover_url }) });
-        const j = await r.json();
-        if (j.found && j.url) return j.url;
-      } catch {}
-    }
-    if (d._screenshot_b64) {
-      try {
-        const r = await fetch("/api/saved-tools", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ tool: "image", image_base64: d._screenshot_b64, content_type: "image/jpeg" }) });
         const j = await r.json();
         if (j.found && j.url) return j.url;
       } catch {}
@@ -5268,7 +5263,9 @@ If multiple distinct venues are present, return a JSON array of such objects.`;
               return (
                 <div key={i} onClick={() => setDetailSpot(v)} style={{ marginBottom: 18, background: "#fff", borderRadius: 14, border: "1px solid rgba(58,11,20,.1)", overflow: "hidden", boxShadow: "0 2px 8px rgba(58,11,20,.04)", cursor: "pointer" }}>
                   <div style={{ position: "relative", height: 200, background: "#F1EDE4" }}>
-                    {photoSrc && <img src={photoSrc} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} />}
+                    {photoSrc
+                      ? <img src={photoSrc} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+                      : <div style={{ width: "100%", height: "100%", background: CAT_COLOURS[cat] || "#5A7590", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "3rem", paddingBottom: 30 }}>{CAT_EMOJI[cat] || "✨"}</div>}
                     <div style={{ position: "absolute", inset: 0, background: "linear-gradient(transparent 50%, rgba(58,11,20,.8))" }} />
                     <button onClick={(e) => { e.stopPropagation(); removeDraft(i); }} style={{ position: "absolute", top: 12, right: 12, width: 32, height: 32, borderRadius: "50%", border: "none", background: "rgba(58,11,20,.35)", backdropFilter: "blur(8px)", color: "#FAF7F2", fontSize: 17, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}>×</button>
                     {v._dup && <div style={{ position: "absolute", top: 12, left: 12, padding: "4px 10px", borderRadius: 8, background: "#7A1E33", color: "#fff", fontSize: 11, fontWeight: 600 }}>Already saved</div>}
@@ -8251,7 +8248,7 @@ export default function App() {
               <button onClick={() => setShowStarter(false)} style={{ border: "none", background: "none", color: "rgba(58,11,20,.45)", cursor: "pointer", fontSize: "1.1rem", lineHeight: 1 }}>×</button>
             </div>
           )}
-          <SavedScreen user={user} visible={activeTab === "saved"} tourCapture={tourCapture} replayImportSignal={importSignal} dbVenues={dbVenues} openSignal={captureSignal} calendarSignal={calSignal} onShare={setShareItem} plans={plans} onBuildPlan={(saves) => { setResult(null); setError(null); setViewingPlan(null); setActiveTab("home"); setAns({ savedVenues: saves }); setQuizStep(0); }} onBarCrawl={(seed) => setBarCrawl({ seed: seed || [] })} />
+          <SavedScreen user={user} onOpenSaves={() => setActiveTab("saved")} visible={activeTab === "saved"} tourCapture={tourCapture} replayImportSignal={importSignal} dbVenues={dbVenues} openSignal={captureSignal} calendarSignal={calSignal} onShare={setShareItem} plans={plans} onBuildPlan={(saves) => { setResult(null); setError(null); setViewingPlan(null); setActiveTab("home"); setAns({ savedVenues: saves }); setQuizStep(0); }} onBarCrawl={(seed) => setBarCrawl({ seed: seed || [] })} />
         </div>
         {activeTab === "me" && <MeScreen user={user} preferences={preferences} setPreferences={setPreferences} isAdmin={isAdmin} onBadgeUpdate={setAdminBadge} adminBadge={adminBadge} onStartTour={() => setTourStep(0)} onRetakeQuiz={async () => { try { localStorage.removeItem("cl_onboarded_" + user.id); } catch {} try { await supabase.auth.updateUser({ data: { onboarded: false } }); } catch {} setOnboardDone(false); setActiveTab("saved"); window.scrollTo(0, 0); }} onStartImportTour={() => { setTourStep(-1); setActiveTab("saved"); setImportSignal(n => n + 1); }} />}
 
