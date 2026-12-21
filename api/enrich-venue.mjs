@@ -163,7 +163,7 @@ function nameMatches(query, candidate, area) {
   const words = norm(query).split(' ').filter(w => w.length >= 2 && !STOP.has(w) && !areaWords.has(w));
   if (!words.length) return true;
   const c = ' ' + norm(candidate) + ' ';
-  return words.every(w => c.includes(' ' + w) || c.includes(w + ' '));
+  return words.every(w => c.includes(' ' + w + ' '));
 }
 
 // Text Search with an IDs-only field mask is free; it only finds the place.
