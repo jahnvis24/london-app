@@ -4488,20 +4488,25 @@ function SavedScreen({ user, onBuildPlan, onShare, onBarCrawl, openSignal, calen
 
   // iOS app: the Share Extension saved something (screenshot or TikTok/Instagram link) and
   // native.js queued it on window.__curatedShares. Feed it into the same capture flow as above.
+  // Always call the latest handleParse (a mount-time closure would see user = null and refuse),
+  // and only consume once the user is signed in, so the queued share waits for auth to load.
+  const handleParseRef = useRef(null);
+  handleParseRef.current = handleParse;
   useEffect(() => {
+    if (!user?.id) return;
     const consume = () => {
       const queue = window.__curatedShares || [];
+      if (!queue.length) return;
       window.__curatedShares = [];
       for (const sh of queue) {
-        if (sh.kind === "image") { setCaptureTab("screenshot"); setCaptureOpen(true); handleParse([sh.file], "screenshot"); }
+        if (sh.kind === "image") { setMediaType("screenshot"); setCaptureTab("screenshot"); setCaptureOpen(true); handleParseRef.current([sh.file], "screenshot"); }
         else if (/tiktok\.com|instagram\.com/i.test(sh.text || "")) { setMediaType(sh.text.includes("instagram.com") ? "instagram" : "tiktok"); setTextInput(sh.text); setCaptureTab("link"); setCaptureOpen(true); }
       }
     };
     window.addEventListener("curated-native-share", consume);
     consume();
     return () => window.removeEventListener("curated-native-share", consume);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [user?.id]);
 
   // Shared richer extraction schema used for captions / pasted text / screenshots.
   const EXTRACT_SCHEMA = `Return ONLY valid JSON (no markdown) with this exact structure:
