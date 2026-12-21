@@ -59,6 +59,7 @@ async function handleImage(req, res) {
   const apiKey = process.env.GOOGLE_PLACES_KEY;
   let buffer;
   let contentType = content_type || 'image/jpeg';
+  let photoIndex = null;
 
   if (image_base64) {
     buffer = Buffer.from(image_base64, 'base64');
@@ -85,6 +86,9 @@ async function handleImage(req, res) {
     if (!photo) return res.status(200).json({ found: false, message: 'No suitable Google photo' });
     buffer = photo.buffer;
     contentType = photo.contentType;
+    // Remember which Google photo this is (its position in the place's photo list), so the
+    // detail-page gallery can skip it and not show the same picture twice.
+    photoIndex = Number.isInteger(photo.index) ? photo.index : 0;
   } else {
     return res.status(400).json({ error: 'Provide image_base64, image_url, or place_id' });
   }
@@ -94,7 +98,7 @@ async function handleImage(req, res) {
   }
   if (!/^image\/(jpeg|png|webp|gif)$/.test(contentType)) contentType = 'image/jpeg';
   const ext = contentType.includes('png') ? 'png' : 'jpg';
-  const key = `saves/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+  const key = `saves/${Date.now()}-${Math.random().toString(36).slice(2, 8)}${photoIndex !== null ? `-g${photoIndex}` : ''}.${ext}`;
   const blob = await uploadPhoto(key, buffer, contentType);
   return res.status(200).json({ found: true, url: blob.url });
 }

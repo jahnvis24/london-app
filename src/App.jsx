@@ -1693,7 +1693,7 @@ function MyPlansScreen({ plans, onViewPlan, onNewPlan, onBarCrawl, onSchedule, d
   if (plans.length === 0) return (
     <div style={{ animation: "screenIn .32s cubic-bezier(.2,.9,.3,1)", minHeight: "70vh", display: "flex", flexDirection: "column" }}>
       <div style={{ padding: "0 22px 4px" }}>
-        <div style={{ fontFamily: "'Unbounded', sans-serif", fontWeight: 400, fontSize: 30, lineHeight: 1.05, letterSpacing: "-0.03em", color: "#7A1E33" }}>Plans<span style={{ color: "#BAD2E8" }}>.</span></div>
+        <div style={{ fontFamily: "'Unbounded', sans-serif", fontWeight: 400, fontSize: 38, lineHeight: 1, letterSpacing: "-0.03em", color: "#3A0B14" }}>Plans<span style={{ fontWeight: 900, color: "#BAD2E8" }}>.</span></div>
       </div>
       {/* No plans yet: the New plan button sits in the centre of the page */}
       <div style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 14, padding: "0 32px", textAlign: "center" }}>
@@ -1708,7 +1708,7 @@ function MyPlansScreen({ plans, onViewPlan, onNewPlan, onBarCrawl, onSchedule, d
   return (
     <div style={{ animation: "screenIn .32s cubic-bezier(.2,.9,.3,1)" }}>
       <div style={{ padding: "0 22px 4px" }}>
-        <div style={{ fontFamily: "'Unbounded', sans-serif", fontWeight: 400, fontSize: 30, lineHeight: 1.05, letterSpacing: "-0.03em", color: "#7A1E33" }}>Plans<span style={{ color: "#BAD2E8" }}>.</span></div>
+        <div style={{ fontFamily: "'Unbounded', sans-serif", fontWeight: 400, fontSize: 38, lineHeight: 1, letterSpacing: "-0.03em", color: "#3A0B14" }}>Plans<span style={{ fontWeight: 900, color: "#BAD2E8" }}>.</span></div>
         <div style={{ display: "flex", gap: 8, marginTop: 14, marginBottom: 10 }}>
           <button data-tour="plan-cta" onClick={onNewPlan} style={{ padding: "9px 14px", background: "#3A0B14", color: "#BAD2E8", border: "none", fontSize: 12.5, fontWeight: 600, cursor: "pointer" }}>+ New plan</button>
           {onBarCrawl && <button onClick={onBarCrawl} style={{ padding: "9px 14px", border: "1px solid #7A1E33", color: "#7A1E33", background: "none", fontSize: 12.5, fontWeight: 600, cursor: "pointer" }}>+ Bar crawl</button>}
@@ -2428,7 +2428,7 @@ function DiscoverScreen({ preferences, dbVenues: allVenues, onStart, onOpenSpot,
       {onStart && (
         <div onClick={onStart} style={{ margin: "0 22px 22px", padding: 20, borderRadius: 14, background: "#3A0B14", color: "#BAD2E8", cursor: "pointer" }}>
           <div style={{ fontSize: 11, fontWeight: 600, letterSpacing: "0.1em", textTransform: "uppercase", opacity: 0.75 }}>{dbVenues.length > 0 ? `${Math.min(dbVenues.filter(v => v.lat && v.lng).length, 20)} saves nearby` : "Your saves nearby"}</div>
-          <div style={{ ...TY.section, fontSize: 28, lineHeight: 1.02, margin: "10px 0 16px" }}>Build me a plan<br />from my saves</div>
+          <div style={{ ...TY.title, fontSize: 17, lineHeight: 1.15, margin: "8px 0 14px" }}>Build me a plan from my saves</div>
           <div style={{ display: "inline-block", padding: "10px 18px", borderRadius: 8, background: "#FAF7F2", color: "#3A0B14", ...TY.btn, fontSize: 16 }}>Answer 5 questions →</div>
         </div>
       )}
@@ -2452,7 +2452,7 @@ function DiscoverScreen({ preferences, dbVenues: allVenues, onStart, onOpenSpot,
       <div data-tour="discover-swipe" onClick={() => setSwipeDeck(true)} style={{ margin: "0 22px 18px", padding: "16px 18px", background: "#FFFBF5", color: "#3A0B14", border: "1.5px solid #3A0B14", cursor: "pointer", borderRadius: 14, display: "flex", alignItems: "center", gap: 14 }}>
         <div style={{ width: 46, height: 46, borderRadius: 12, background: "#7A1E33", color: "#FAF7F2", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 24, flexShrink: 0 }}>♥</div>
         <div style={{ flex: 1 }}>
-          <div style={{ ...TY.title, fontSize: 22, lineHeight: 1.1 }}>Swipe to discover</div>
+          <div style={{ ...TY.title, fontSize: 17, lineHeight: 1.15 }}>Swipe to discover</div>
           <div style={{ fontSize: 12, color: "rgba(58,11,20,.55)", marginTop: 3 }}>Personalised picks matched to your taste</div>
         </div>
         <div style={{ fontSize: 16, color: "rgba(58,11,20,.4)" }}>›</div>
@@ -3210,7 +3210,7 @@ function MeScreen({ user, preferences, setPreferences, isAdmin, onBadgeUpdate, a
       {/* Header: code + name */}
       <div style={{ padding: "0 22px 20px" }}>
         <div style={{ fontSize: 11, fontWeight: 600, letterSpacing: "0.1em", textTransform: "uppercase", color: "rgba(58,11,20,.42)", marginBottom: 4 }}>Code · {user?.user_metadata?.friend_code || "····"}</div>
-        <div style={{ fontFamily: "'Unbounded', sans-serif", fontWeight: 400, fontSize: 30, lineHeight: 1.05, letterSpacing: "-0.03em", color: "#7A1E33" }}>{displayName}<span style={{ color: "#BAD2E8" }}>.</span></div>
+        <div style={{ fontFamily: "'Unbounded', sans-serif", fontWeight: 400, fontSize: (displayName || "").length > 10 ? 30 : 38, lineHeight: 1, letterSpacing: "-0.03em", color: "#3A0B14", overflowWrap: "anywhere" }}>{displayName}<span style={{ fontWeight: 900, color: "#BAD2E8" }}>.</span></div>
       </div>
 
       {/* Stats row */}
@@ -3568,7 +3568,11 @@ function SpotDetail({ spot, onClose, onShowOnMap, onMakePlan, user, onSpotUpdate
       if (pid) {
         const r = await fetch("/api/saved-tools", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ tool: "photos", place_id: pid }) });
         const j = await r.json();
-        if (j.found && j.urls?.length) { if (active) setPhotos(prev => [...new Set([...prev, ...j.urls])]); return; }
+        // The card photo is a stored copy of one of these Google photos ("-g<index>" in its
+        // file name), so drop that one from the gallery instead of showing it twice.
+        const gi = (spot.photo_url || "").match(/-g(\d+)\.(?:jpe?g|png|webp)$/i);
+        const extra = gi ? (j.urls || []).filter((_, i) => i !== Number(gi[1])) : (j.urls || []);
+        if (j.found && j.urls?.length) { if (active) setPhotos(prev => [...new Set([...prev, ...extra])]); return; }
       }
       // Place ID missing or stale — re-enrich by name to get a fresh one
       try {
@@ -5142,7 +5146,7 @@ If multiple distinct venues are present, return a JSON array of such objects.`;
     <div>
       {!openFolder && (
       <div style={{ padding: "0 22px" }}>
-        <div style={{ fontFamily: "'Unbounded', sans-serif", fontWeight: 400, fontSize: 30, lineHeight: 1.05, letterSpacing: "-0.03em", color: "#7A1E33", marginBottom: 4 }}>Saves<span style={{ color: "#BAD2E8" }}>.</span></div>
+        <div style={{ fontFamily: "'Unbounded', sans-serif", fontWeight: 400, fontSize: 38, lineHeight: 1, letterSpacing: "-0.03em", color: "#3A0B14", marginBottom: 4 }}>Saves<span style={{ fontWeight: 900, color: "#BAD2E8" }}>.</span></div>
         <div style={{ fontSize: 11, fontWeight: 600, letterSpacing: "0.1em", textTransform: "uppercase", color: "rgba(58,11,20,.42)", marginBottom: 18 }}>{saves.length} spot{saves.length !== 1 ? "s" : ""} · {folderNames.length} list{folderNames.length !== 1 ? "s" : ""}</div>
       </div>
       )}
@@ -5379,6 +5383,22 @@ If multiple distinct venues are present, return a JSON array of such objects.`;
                 <input value={listSearch} onChange={e => setListSearch(e.target.value)} placeholder="Search" style={{ width: "100%", padding: "10px 14px", border: "1px solid rgba(58,11,20,.12)", borderRadius: 10, background: "#F1EDE4", fontSize: 15, outline: "none", boxSizing: "border-box" }} />
               </div>
               <div style={{ flex: 1, overflowY: "auto", padding: "4px 22px" }}>
+                {/* Create new list: at the top, the name box opens in place */}
+                {saveFolder === "__new__" ? (
+                  <div style={{ padding: "8px 0 14px", borderBottom: "1px solid rgba(58,11,20,.06)" }}>
+                    <div style={{ ...TY.label, fontSize: 11, color: "rgba(58,11,20,.45)", marginBottom: 8 }}>New list</div>
+                    <div style={{ display: "flex", gap: 8 }}>
+                      <input autoFocus value={newFolder} onChange={e => setNewFolder(e.target.value)} onKeyDown={e => { if (e.key === "Enter" && newFolder.trim()) { setListPickerOpen(false); setListSearch(""); saveAll(); } }} placeholder="e.g. Date night" style={{ flex: 1, minWidth: 0, padding: "13px 14px", border: "1.5px solid #3A0B14", borderRadius: 12, background: "#fff", fontSize: 16, outline: "none", color: "#3A0B14" }} />
+                      <button disabled={!newFolder.trim()} onClick={() => { if (newFolder.trim()) { setListPickerOpen(false); setListSearch(""); saveAll(); } }} style={{ padding: "0 20px", background: "#3A0B14", color: "#BAD2E8", border: "none", borderRadius: 12, fontSize: 15, fontWeight: 600, cursor: newFolder.trim() ? "pointer" : "default", opacity: newFolder.trim() ? 1 : 0.4 }}>Save</button>
+                    </div>
+                    <button onClick={() => { setSaveFolder(""); setNewFolder(""); }} style={{ border: "none", background: "none", color: "rgba(58,11,20,.5)", fontSize: 13, padding: "10px 0 0", cursor: "pointer" }}>Cancel</button>
+                  </div>
+                ) : (
+                  <div onClick={() => setSaveFolder("__new__")} style={{ display: "flex", alignItems: "center", gap: 14, padding: "14px 0", borderBottom: "1px solid rgba(58,11,20,.06)", cursor: "pointer" }}>
+                    <div style={{ width: 44, height: 44, borderRadius: 8, border: "1.5px dashed rgba(58,11,20,.35)", color: "#3A0B14", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 24, fontWeight: 300, flexShrink: 0 }}>+</div>
+                    <div style={{ fontSize: 16, fontWeight: 600, color: "#3A0B14" }}>Create new list</div>
+                  </div>
+                )}
                 {/* Auto option */}
                 <div onClick={() => { setSaveFolder(""); setListPickerOpen(false); saveAll(); }} style={{ display: "flex", alignItems: "center", gap: 14, padding: "14px 0", borderBottom: "1px solid rgba(58,11,20,.06)", cursor: "pointer" }}>
                   <div style={{ width: 44, height: 44, borderRadius: 8, background: "#3A0B14", color: "#FAF7F2", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 19, flexShrink: 0 }}>✦</div>
@@ -5404,17 +5424,6 @@ If multiple distinct venues are present, return a JSON array of such objects.`;
                     </div>
                   );
                 })}
-              </div>
-              {/* Create new board */}
-              <div style={{ padding: "12px 22px calc(12px + env(safe-area-inset-bottom))", borderTop: "1px solid rgba(58,11,20,.1)" }}>
-                {saveFolder === "__new__" ? (
-                  <div style={{ display: "flex", gap: 8 }}>
-                    <input autoFocus value={newFolder} onChange={e => setNewFolder(e.target.value)} onKeyDown={e => { if (e.key === "Enter" && newFolder.trim()) { setListPickerOpen(false); setListSearch(""); saveAll(); } }} placeholder="List name" style={{ flex: 1, padding: "12px 14px", border: "1px solid rgba(58,11,20,.14)", borderRadius: 10, fontSize: 16, outline: "none" }} />
-                    <button onClick={() => { if (newFolder.trim()) { setListPickerOpen(false); setListSearch(""); saveAll(); } }} style={{ padding: "12px 20px", background: "#3A0B14", color: "#BAD2E8", border: "none", borderRadius: 10, fontSize: 15, fontWeight: 600, cursor: "pointer" }}>Save</button>
-                  </div>
-                ) : (
-                  <button onClick={() => setSaveFolder("__new__")} style={{ width: "100%", padding: 14, background: "#3A0B14", color: "#BAD2E8", border: "none", borderRadius: 12, fontSize: 16, fontWeight: 600, cursor: "pointer" }}>Create new list</button>
-                )}
               </div>
             </div>
           )}
@@ -5466,7 +5475,7 @@ If multiple distinct venues are present, return a JSON array of such objects.`;
               <div key={s.id} onClick={() => setDetailSpot(s)} style={{ display: "flex", alignItems: "center", gap: 12, padding: "10px 0", borderBottom: "1px solid rgba(58,11,20,.13)", cursor: "pointer" }}>
                 {s.photo_url ? <img src={s.photo_url} alt="" style={{ width: 44, height: 44, borderRadius: 11, objectFit: "cover", flexShrink: 0 }} /> : <div style={{ width: 44, height: 44, borderRadius: 11, background: "#F1EDE4", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0, fontSize: "1.1rem" }}>{CAT_EMOJI[normaliseCategory(s.category)] || "📍"}</div>}
                 <div style={{ flex: 1, minWidth: 0 }}>
-                  <VenueName style={{ ...TY.venue, fontSize: 22, color: "#3A0B14", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{s.name}</VenueName>
+                  <VenueName style={{ ...TY.venue, fontSize: 17, color: "#3A0B14", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{s.name}</VenueName>
                   <div style={{ fontSize: 11, color: "rgba(58,11,20,.45)" }}>{[s.category ? cap(normaliseCategory(s.category)) : null, s.area, s.google_rating ? `⭐ ${s.google_rating}` : null].filter(Boolean).join(" · ")}</div>
                 </div>
                 <span style={{ color: "#c9bfae", fontSize: "1rem", flexShrink: 0 }}>›</span>
@@ -5486,7 +5495,7 @@ If multiple distinct venues are present, return a JSON array of such objects.`;
                   <div style={{ ...TY.section, fontSize: 24, marginBottom: 10 }}>Recently saved</div>
                   <div style={{ display: "flex", gap: 10, overflowX: "auto", scrollbarWidth: "none", paddingBottom: 4 }}>
                     {recent.map(s => (
-                      <PhotoCard key={s.id} v={s} width={200} height={250} nameSize={22} meta={s.area || cap(normaliseCategory(s.category))} onClick={() => setDetailSpot(s)} />
+                      <PhotoCard key={s.id} v={s} width={200} height={250} nameSize={17} meta={s.area || cap(normaliseCategory(s.category))} onClick={() => setDetailSpot(s)} />
                     ))}
                   </div>
                 </div>
@@ -5643,7 +5652,7 @@ If multiple distinct venues are present, return a JSON array of such objects.`;
             {folderSaves.length > 0 && (
               <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
                 {folderSaves.map(s => (
-                  <PhotoCard key={s.id} v={s} width="100%" height={250} nameSize={26} meta={[s.area, priceToPounds(s.price) || s.price, s.google_rating ? `${s.google_rating} ★` : null].filter(Boolean).join(" · ")} onClick={() => setDetailSpot(s)} style={{ scrollSnapAlign: "none" }} />
+                  <PhotoCard key={s.id} v={s} width="100%" height={250} nameSize={20} meta={[s.area, priceToPounds(s.price) || s.price, s.google_rating ? `${s.google_rating} ★` : null].filter(Boolean).join(" · ")} onClick={() => setDetailSpot(s)} style={{ scrollSnapAlign: "none" }} />
                 ))}
               </div>
             )}
@@ -6942,7 +6951,7 @@ function FriendProfile({ user, friend, onClose }) {
           <div style={{ marginTop: "1.25rem" }}>
             <div style={{ ...TY.section, fontSize: "1.1rem", color: "#3A0B14", marginBottom: 12 }}>{openFolder} ({folderSaves.length})</div>
             {folderSaves.map(s => (
-              <PhotoCard key={s.id} v={s} width="100%" height={250} nameSize={26} meta={[s.area, priceToPounds(s.price), s.google_rating ? `${s.google_rating} ★` : null].filter(Boolean).join(" · ")} onClick={() => setDetailSpot(s)} style={{ marginBottom: 14, scrollSnapAlign: "none" }}>
+              <PhotoCard key={s.id} v={s} width="100%" height={250} nameSize={20} meta={[s.area, priceToPounds(s.price), s.google_rating ? `${s.google_rating} ★` : null].filter(Boolean).join(" · ")} onClick={() => setDetailSpot(s)} style={{ marginBottom: 14, scrollSnapAlign: "none" }}>
                 <div onClick={e => e.stopPropagation()} style={{ position: "absolute", right: 12, bottom: 12 }}>
                   {isSaved(s)
                     ? <Tag dark>Saved</Tag>
@@ -7405,7 +7414,7 @@ function PeopleScreen({ user, onSavePlan, onShareSaved, tourTab }) {
   return (
     <div style={{ animation: "screenIn .32s cubic-bezier(.2,.9,.3,1)" }}>
       <div style={{ padding: "0 22px 4px" }}>
-        <div style={{ fontFamily: "'Unbounded', sans-serif", fontWeight: 400, fontSize: 30, lineHeight: 1.05, letterSpacing: "-0.03em", color: "#7A1E33" }}>People<span style={{ color: "#BAD2E8" }}>.</span></div>
+        <div style={{ fontFamily: "'Unbounded', sans-serif", fontWeight: 400, fontSize: 38, lineHeight: 1, letterSpacing: "-0.03em", color: "#3A0B14" }}>People<span style={{ fontWeight: 900, color: "#BAD2E8" }}>.</span></div>
       </div>
       <div style={{ padding: "0 22px 18px", fontSize: 11, fontWeight: 600, letterSpacing: "0.1em", textTransform: "uppercase", color: "rgba(58,11,20,.42)" }}>{connections.length} friend{connections.length !== 1 ? "s" : ""} · {shares.filter(s => !s.seen).length} new</div>
 
