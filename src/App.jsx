@@ -3048,20 +3048,6 @@ function PreferencesScreen({ preferences, setPreferences, user }) {
 function MeScreen({ user, preferences, setPreferences, isAdmin, onBadgeUpdate, adminBadge, onStartTour, onStartImportTour, onRetakeQuiz }) {
   // Export and delete go through api/gdpr.mjs; identity comes from the signed-in token.
   const [gdprBusy, setGdprBusy] = useState(false);
-  const [museInfo, setMuseInfo] = useState(null); // { key, endpoint, prompt } once fetched
-  const [museBusy, setMuseBusy] = useState(false);
-  async function connectMuse() {
-    if (museBusy) return;
-    if (museInfo) { setMuseInfo(null); return; } // tap again to close
-    setMuseBusy(true);
-    try {
-      const r = await fetch("/api/saved-tools", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ tool: "muse-key" }) });
-      const j = await r.json();
-      if (!r.ok) throw new Error(j.error || "Couldn't generate a key");
-      setMuseInfo(j);
-    } catch (e) { alert("Couldn't set up Muse: " + e.message); }
-    setMuseBusy(false);
-  }
   async function exportData() {
     if (gdprBusy) return;
     setGdprBusy(true);
@@ -3278,7 +3264,6 @@ function MeScreen({ user, preferences, setPreferences, isAdmin, onBadgeUpdate, a
           { icon: "sliders", label: "Taste preferences", action: () => setView("prefs") },
           { icon: "upload", label: gdprBusy ? "Preparing your export…" : "Export my data", action: exportData },
           { icon: "refresh", label: "Retake the personalisation quiz", action: onRetakeQuiz },
-          { icon: "link", label: museBusy ? "Setting up…" : (museInfo ? "Hide Muse connection" : "Connect via Muse (experimental)"), action: connectMuse },
           { icon: "map", label: "Take the tour", action: onStartTour },
           { icon: "trash", label: "Delete account", action: deleteAccount, fg: "#7A1E33" },
           ...(isAdmin ? [{ icon: "wrench", label: "Admin", hint: adminBadge > 0 ? `${adminBadge} pending` : "", action: () => setView("admin") }] : []),
@@ -3293,17 +3278,6 @@ function MeScreen({ user, preferences, setPreferences, isAdmin, onBadgeUpdate, a
           </button>
         ))}
       </div>
-      {museInfo && (
-        <div style={{ margin: "0 22px 22px", padding: "14px 16px", background: "#F1EDE4", borderRadius: 12 }}>
-          <div style={{ fontSize: 11, fontWeight: 600, letterSpacing: "0.1em", textTransform: "uppercase", color: "rgba(58,11,20,.35)", marginBottom: 8 }}>Experimental — may stop working without notice</div>
-          <div style={{ fontSize: 13, color: "#3A0B14", lineHeight: 1.5, marginBottom: 10 }}>1. Copy this prompt. 2. Open Muse. 3. Paste it in as a message.</div>
-          <div style={{ display: "flex", gap: 8, marginBottom: 10 }}>
-            <div style={{ flex: 1, fontSize: 12, color: "rgba(58,11,20,.7)", background: "#FAF7F2", borderRadius: 8, padding: "8px 10px", maxHeight: 120, overflowY: "auto" }}>{museInfo.prompt}</div>
-            <button onClick={() => { navigator.clipboard?.writeText(museInfo.prompt); }} style={{ flexShrink: 0, padding: "8px 12px", background: "#3A0B14", color: "#FAF7F2", border: "none", borderRadius: 8, fontSize: 12, fontWeight: 600, cursor: "pointer", alignSelf: "flex-start" }}>Copy</button>
-          </div>
-          <div style={{ fontSize: 11, color: "rgba(58,11,20,.45)" }}>This is a test of whether Muse will actually do this — not a finished feature yet.</div>
-        </div>
-      )}
       <div style={{ height: 40 }} />
       {viewFriend && <FriendProfile user={user} friend={viewFriend} onClose={() => setViewFriend(null)} />}
     </div>
@@ -4255,7 +4229,66 @@ function TourSpotlight({ targetRef, step, last, onDone, onSkip }) {
   );
 }
 
+// One row in the Connections hub. `status` is "toggle" (real, on/off),
+// "add" (real, action button) or "soon" (not built yet — shown greyed out,
+// honest about what isn't live rather than faking a working toggle).
+function ConnectionRow({ emoji, title, subtitle, status, on, onTap, busy }) {
+  return (
+    <button onClick={status === "soon" ? undefined : onTap} disabled={status === "soon" || busy} style={{ display: "flex", alignItems: "center", gap: 12, width: "100%", padding: "13px 0", background: "none", border: "none", borderBottom: "1px solid rgba(58,11,20,.08)", borderRadius: 0, textAlign: "left", cursor: status === "soon" ? "default" : "pointer", opacity: status === "soon" ? 0.5 : 1 }}>
+      <div style={{ width: 38, height: 38, borderRadius: 10, background: "#F1EDE4", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 18, flexShrink: 0 }}>{emoji}</div>
+      <div style={{ flex: 1, minWidth: 0 }}>
+        <div style={{ fontSize: 15, fontWeight: 600, color: "#3A0B14" }}>{title}</div>
+        <div style={{ fontSize: 12, color: "rgba(58,11,20,.45)", marginTop: 1 }}>{subtitle}</div>
+      </div>
+      {status === "soon" ? (
+        <div style={{ fontSize: 11, fontWeight: 600, letterSpacing: "0.06em", textTransform: "uppercase", color: "rgba(58,11,20,.35)", flexShrink: 0 }}>Soon</div>
+      ) : status === "add" ? (
+        <div style={{ fontSize: 12, fontWeight: 600, color: "#3A0B14", flexShrink: 0 }}>{busy ? "…" : (on ? "Hide" : "Add")}</div>
+      ) : (
+        <div style={{ width: 40, height: 24, borderRadius: 12, background: on ? "#3A0B14" : "rgba(58,11,20,.15)", position: "relative", flexShrink: 0, transition: "background .15s" }}>
+          <div style={{ position: "absolute", top: 2, left: on ? 18 : 2, width: 20, height: 20, borderRadius: "50%", background: "#FAF7F2", transition: "left .15s" }} />
+        </div>
+      )}
+    </button>
+  );
+}
+
+// Shared "Instagram Saves via Muse" flow — the one real (experimental) connection.
+// Used from both the Me screen and the Connections hub so there's one source of truth.
+function MuseConnectRow() {
+  const [info, setInfo] = useState(null);
+  const [busy, setBusy] = useState(false);
+  async function connect() {
+    if (busy) return;
+    if (info) { setInfo(null); return; }
+    setBusy(true);
+    try {
+      const r = await fetch("/api/saved-tools", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ tool: "muse-key" }) });
+      const j = await r.json();
+      if (!r.ok) throw new Error(j.error || "Couldn't generate a key");
+      setInfo(j);
+    } catch (e) { alert("Couldn't set up Muse: " + e.message); }
+    setBusy(false);
+  }
+  return (
+    <div>
+      <ConnectionRow emoji="📸" title="Instagram Saves" subtitle="Syncs your saved posts, via Muse" status="add" on={!!info} busy={busy} onTap={connect} />
+      {info && (
+        <div style={{ margin: "4px 0 14px", padding: "12px 14px", background: "#F1EDE4", borderRadius: 12 }}>
+          <div style={{ fontSize: 10, fontWeight: 600, letterSpacing: "0.1em", textTransform: "uppercase", color: "rgba(58,11,20,.35)", marginBottom: 7 }}>Experimental — may stop working without notice</div>
+          <div style={{ fontSize: 12.5, color: "#3A0B14", lineHeight: 1.5, marginBottom: 9 }}>1. Copy this prompt. 2. Open Muse. 3. Paste it in as a message.</div>
+          <div style={{ display: "flex", gap: 8 }}>
+            <div style={{ flex: 1, fontSize: 11.5, color: "rgba(58,11,20,.7)", background: "#FAF7F2", borderRadius: 8, padding: "8px 10px", maxHeight: 110, overflowY: "auto" }}>{info.prompt}</div>
+            <button onClick={() => navigator.clipboard?.writeText(info.prompt)} style={{ flexShrink: 0, padding: "8px 12px", background: "#3A0B14", color: "#FAF7F2", border: "none", borderRadius: 8, fontSize: 12, fontWeight: 600, cursor: "pointer", alignSelf: "flex-start" }}>Copy</button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
 function SavedScreen({ user, onOpenSaves, onBuildPlan, onShare, onBarCrawl, openSignal, calendarSignal, visible, tourCapture, replayImportSignal, dbVenues, plans: parentPlans }) {
+  const [connectionsOpen, setConnectionsOpen] = useState(false);
   const [saves, setSaves] = useState([]);
   const [loading, setLoading] = useState(true);
   const [mediaType, setMediaType] = useState("tiktok"); // tiktok | instagram | screenshot | maps | mapslist
@@ -5173,8 +5206,32 @@ If multiple distinct venues are present, return a JSON array of such objects.`;
       {!openFolder && (
       <div style={{ padding: "0 22px" }}>
         <div style={{ fontFamily: "'Unbounded', sans-serif", fontWeight: 400, fontSize: 38, lineHeight: 1, letterSpacing: "-0.03em", color: "#3A0B14", marginBottom: 4 }}>Saves<span style={{ fontWeight: 900, color: "#BAD2E8" }}>.</span></div>
-        <div style={{ fontSize: 11, fontWeight: 600, letterSpacing: "0.1em", textTransform: "uppercase", color: "rgba(58,11,20,.42)", marginBottom: 18 }}>{saves.length} spot{saves.length !== 1 ? "s" : ""} · {folderNames.length} list{folderNames.length !== 1 ? "s" : ""}</div>
+        <div style={{ fontSize: 11, fontWeight: 600, letterSpacing: "0.1em", textTransform: "uppercase", color: "rgba(58,11,20,.42)", marginBottom: 14 }}>{saves.length} spot{saves.length !== 1 ? "s" : ""} · {folderNames.length} list{folderNames.length !== 1 ? "s" : ""}</div>
+        <button onClick={() => setConnectionsOpen(true)} style={{ display: "inline-flex", alignItems: "center", gap: 8, padding: "9px 14px", marginBottom: 16, background: "#fff", border: "1px solid rgba(58,11,20,.13)", borderRadius: 999, cursor: "pointer" }}>
+          <LineIcon name="link" size={15} color="#3A0B14" />
+          <span style={{ fontSize: 13, fontWeight: 600, color: "#3A0B14" }}>Connections</span>
+        </button>
       </div>
+      )}
+
+      {connectionsOpen && (
+        <div onClick={() => setConnectionsOpen(false)} style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.42)", zIndex: 1400, display: "flex", alignItems: "flex-end", justifyContent: "center" }}>
+          <div onClick={e => e.stopPropagation()} style={{ width: "100%", maxWidth: 420, background: "#FAF7F2", borderRadius: "22px 22px 0 0", padding: "22px 20px calc(22px + env(safe-area-inset-bottom))", maxHeight: "92vh", overflowY: "auto" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 8 }}>
+              <div>
+                <div style={{ ...TY.title, fontSize: 26, color: "#3A0B14" }}>Connections</div>
+                <div style={{ fontSize: 13, color: "rgba(58,11,20,.45)", marginTop: 6 }}>Bring in places from the rest of your phone.</div>
+              </div>
+              <button onClick={() => setConnectionsOpen(false)} style={{ border: "none", background: "none", fontSize: "1.25rem", color: "rgba(58,11,20,.45)", cursor: "pointer", lineHeight: 1 }}>✕</button>
+            </div>
+            <ConnectionRow emoji="🖼️" title="Scan screenshots" subtitle="Finds places in your camera roll" status="soon" />
+            <MuseConnectRow />
+            <ConnectionRow emoji="📍" title="Places you go" subtitle="Suggests spots near where you spend time" status="soon" />
+            <ConnectionRow emoji="🗺️" title="Google Maps lists" subtitle="Adds places from your saved lists" status="soon" />
+            <ConnectionRow emoji="📅" title="Apple Calendar" subtitle="Plans around the calendar on this phone" status="soon" />
+            <ConnectionRow emoji="🗓️" title="Google Calendar" subtitle="Plans around your Google Calendar" status="soon" />
+          </div>
+        </div>
       )}
 
       <div style={{ padding: "0 22px 12px" }}>
