@@ -1,4 +1,8 @@
+import { createClient } from '@supabase/supabase-js';
 import { requireUser, applyCors } from './_auth.mjs';
+import { takeMonthlyAllowance } from './_usage.mjs';
+
+const admin = createClient(process.env.VITE_SUPABASE_URL, process.env.SUPABASE_SERVICE_KEY);
 
 // ── LONDON ZONE CLASSIFIER (Deterministic Spec v2) ──────────
 // Hierarchy: known neighbourhood in address → postcode fallback
@@ -132,6 +136,52 @@ function classifyZone(postcode, address, lat, lng) {
   return { zone: zoneFromPostcode(postcode) || zoneFromCoords(lat, lng), area };
 }
 
+// Greater London plus the commuter belt (roughly the M25 and a bit beyond).
+const LONDON_BOX = { rectangle: { low: { latitude: 51.20, longitude: -0.70 }, high: { latitude: 51.75, longitude: 0.45 } } };
+
+// Paid Place Details lookups allowed per month (the first 1,000 are free at the
+// Enterprise tier, ~$20 per 1,000 after that). Over the cap the place is saved
+// without Google details rather than spending more.
+const DETAILS_MONTHLY_CAP = 2000;
+const CACHE_DAYS = 30;
+
+const PRICE_MAP = {
+  'PRICE_LEVEL_FREE': 'Free',
+  'PRICE_LEVEL_INEXPENSIVE': 'Under £15pp',
+  'PRICE_LEVEL_MODERATE': '£15-35pp',
+  'PRICE_LEVEL_EXPENSIVE': '£35-70pp',
+  'PRICE_LEVEL_VERY_EXPENSIVE': '£70pp+'
+};
+
+// Text Search with an IDs-only field mask is free; it only finds the place.
+async function findPlaceId(query, apiKey) {
+  const resp = await fetch('https://places.googleapis.com/v1/places:searchText', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-Goog-Api-Key': apiKey, 'X-Goog-FieldMask': 'places.id' },
+    body: JSON.stringify({ textQuery: query, locationRestriction: LONDON_BOX, maxResultCount: 1 }),
+  });
+  const data = await resp.json();
+  return data.places?.[0]?.id || null;
+}
+
+// Another user already saved this place recently: reuse those details, no Google call.
+async function fromCache(placeId) {
+  const since = new Date(Date.now() - CACHE_DAYS * 86400000).toISOString();
+  const { data } = await admin.from('experiences')
+    .select('name, address, postcode, area, zone, lat, lng, google_rating, google_review_count, google_price_level, price, website, phone, opening_hours')
+    .eq('google_place_id', placeId).gte('created_at', since).not('address', 'is', null)
+    .order('created_at', { ascending: false }).limit(1).maybeSingle();
+  if (!data) return null;
+  return {
+    found: true, cached: true, google_place_id: placeId,
+    validated_name: data.name, validated_address: data.address, postcode: data.postcode,
+    derived_zone: data.zone, derived_area: data.area, lat: data.lat, lng: data.lng,
+    google_rating: data.google_rating, google_review_count: data.google_review_count,
+    google_price_level: data.google_price_level, price: data.price,
+    website: data.website, phone: data.phone, opening_hours: data.opening_hours, description: null,
+  };
+}
+
 export default async function handler(req, res) {
   if (applyCors(req, res)) return;
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
@@ -139,56 +189,45 @@ export default async function handler(req, res) {
   // Spends Google Places quota — signed-in callers only.
   if (!(await requireUser(req, res))) return;
 
-  const { name, area } = req.body;
+  const { name, area, category, describe } = req.body;
   if (!name) return res.status(400).json({ error: 'Venue name required' });
 
   const apiKey = process.env.GOOGLE_PLACES_KEY;
   if (!apiKey) return res.status(500).json({ error: 'Google Places API key not configured' });
 
-  const PRICE_MAP = {
-    'PRICE_LEVEL_FREE': 'Free',
-    'PRICE_LEVEL_INEXPENSIVE': 'Under £15pp',
-    'PRICE_LEVEL_MODERATE': '£15-35pp',
-    'PRICE_LEVEL_EXPENSIVE': '£35-70pp',
-    'PRICE_LEVEL_VERY_EXPENSIVE': '£70pp+'
-  };
-
-  async function searchPlaces(query) {
-    const resp = await fetch('https://places.googleapis.com/v1/places:searchText', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'X-Goog-Api-Key': apiKey,
-        'X-Goog-FieldMask': 'places.id,places.displayName,places.formattedAddress,places.location,places.rating,places.userRatingCount,places.priceLevel,places.websiteUri,places.nationalPhoneNumber,places.regularOpeningHours,places.editorialSummary,places.generativeSummary'
-      },
-      body: JSON.stringify({
-        textQuery: query,
-        locationBias: { circle: { center: { latitude: 51.5074, longitude: -0.1278 }, radius: 30000.0 } },
-        maxResultCount: 1
-      })
-    });
-    const data = await resp.json();
-    return data.places?.[0] || null;
-  }
-
-  const { category } = req.body;
   try {
-    let place = await searchPlaces(`${name} ${area || ''} London`);
-    if (!place && area) place = await searchPlaces(`${name} London`);
-    if (!place && category) place = await searchPlaces(`${name} ${category} London`);
-    if (!place) place = await searchPlaces(name);
+    // At most two free searches, both fenced to London.
+    let placeId = await findPlaceId(`${name} ${area || ''} London`.replace(/\s+/g, ' '), apiKey);
+    if (!placeId) placeId = await findPlaceId(`${name} ${category || ''} London`.replace(/\s+/g, ' '), apiKey);
+    if (!placeId) return res.status(200).json({ found: false, message: 'No matching place found in London' });
 
-    if (!place) return res.status(200).json({ found: false, message: 'No matching place found on Google' });
+    // Manual adds want Google's written summary, which the cache doesn't hold.
+    if (!describe) {
+      const cached = await fromCache(placeId);
+      if (cached) return res.status(200).json(cached);
+    }
+
+    if (!(await takeMonthlyAllowance('places_details', DETAILS_MONTHLY_CAP))) {
+      return res.status(200).json({ found: false, capped: true, message: 'Monthly Google lookup limit reached' });
+    }
+
+    // The written summary bumps the call to the dearer Atmosphere tier, so only ask when needed.
+    const fields = 'id,displayName,formattedAddress,location,rating,userRatingCount,priceLevel,websiteUri,nationalPhoneNumber,regularOpeningHours'
+      + (describe ? ',editorialSummary,generativeSummary' : '');
+    const dResp = await fetch(`https://places.googleapis.com/v1/places/${encodeURIComponent(placeId)}`, {
+      headers: { 'X-Goog-Api-Key': apiKey, 'X-Goog-FieldMask': fields },
+    });
+    if (!dResp.ok) return res.status(200).json({ found: false, message: `Google details ${dResp.status}` });
+    const place = await dResp.json();
 
     const address = place.formattedAddress || '';
     const postcodeMatch = address.match(/[A-Z]{1,2}\d{1,2}[A-Z]?\s?\d[A-Z]{2}/i);
     const postcode = postcodeMatch ? postcodeMatch[0].toUpperCase() : null;
-
     const { zone: derivedZone, area: derivedArea } = classifyZone(postcode, address, place.location?.latitude, place.location?.longitude);
 
     res.status(200).json({
       found: true,
-      google_place_id: place.id,
+      google_place_id: place.id || placeId,
       validated_name: place.displayName?.text || name,
       validated_address: address,
       postcode,
@@ -204,7 +243,6 @@ export default async function handler(req, res) {
       phone: place.nationalPhoneNumber || null,
       opening_hours: place.regularOpeningHours?.weekdayDescriptions || null,
       // Short description for manual adds, which have no post for Claude to read.
-      // Editorial summary first, then Google's AI overview. Shown with a "from Google" label.
       description: place.editorialSummary?.text || place.generativeSummary?.overview?.text || null,
     });
   } catch (e) {

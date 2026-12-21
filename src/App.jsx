@@ -4612,9 +4612,9 @@ function SavedScreen({ user, onOpenSaves, onBuildPlan, onShare, onBarCrawl, open
 }
 If multiple distinct venues are present, return a JSON array of such objects.`;
 
-  async function enrich(name, area, category) {
+  async function enrich(name, area, category, describe) {
     try {
-      const r = await fetch("/api/enrich-venue", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name, area, category }) });
+      const r = await fetch("/api/enrich-venue", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name, area, category, describe }) });
       return await r.json();
     } catch { return { found: false }; }
   }
@@ -5029,7 +5029,7 @@ If multiple distinct venues are present, return a JSON array of such objects.`;
     if (!mName.trim() || !user?.id) return;
     setSaving(true); setError(null); setParseStatus(`Saving ${mName.trim()}...`);
     try {
-      const g = await enrich(mName.trim(), null);
+      const g = await enrich(mName.trim(), null, null, true);
       const d = buildDraft({ name: mName.trim(), category: mCat || null }, g, { source_type: "manual", source_url: null });
       const dn = (d.name || "").toLowerCase().trim();
       const isDup = saves.some(s => (d.google_place_id && s.google_place_id === d.google_place_id) || (s.name || "").toLowerCase().trim() === dn);
@@ -6722,7 +6722,7 @@ function SharedListView({ list, user, onClose }) {
     const name = mName.trim(); if (!name) return;
     setSuggest("loading");
     try {
-      const r = await fetch("/api/enrich-venue", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name, area: mArea.trim() }) });
+      const r = await fetch("/api/enrich-venue", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name, area: mArea.trim(), describe: true }) });
       const d = await r.json();
       if (!d || !d.found) { setSuggest("none"); return; }
       let photo = null;
