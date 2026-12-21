@@ -666,9 +666,9 @@ const styles = `
   .loading-sub { font-size: 15px; color: rgba(58,11,20,.45); }
 
   .result-hero { padding: 2rem 1.5rem 1.5rem; border-bottom: 1px solid rgba(58,11,20,.13); animation: fadeUp 0.4s ease; }
-  .result-eyebrow { font-size: 11px; font-weight: 600; color: #7A1E33; text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 0.5rem; }
-  .result-tagline { font-size: 16px; color: rgba(58,11,20,.55); line-height: 1.5; margin-bottom: 0.85rem; }
-  .result-meta { display: flex; gap: 1rem; font-size: 13px; color: rgba(58,11,20,.45); flex-wrap: wrap; }
+  .result-eyebrow { font-size: 10px; font-weight: 600; color: #7A1E33; text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 0.5rem; }
+  .result-tagline { font-size: 14px; color: rgba(58,11,20,.55); line-height: 1.45; margin-bottom: 0.85rem; }
+  .result-meta { display: flex; gap: 1rem; font-size: 12px; color: rgba(58,11,20,.45); flex-wrap: wrap; }
   .vibe-pills { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 0.75rem; }
 
   .tab-bar { display: flex; border-bottom: 1px solid rgba(58,11,20,.13); background: #ffffff; }
@@ -677,33 +677,33 @@ const styles = `
 
   .stat-row { display: grid; grid-template-columns: repeat(3,1fr); gap: 1px; background: rgba(58,11,20,.13); border-bottom: 1px solid rgba(58,11,20,.13); }
   .stat { background: #ffffff; padding: 1rem; text-align: center; }
-  .stat-val { font-family: var(--f-body); font-weight: 600; font-variant-numeric: tabular-nums; font-size: 1.2rem; color: #3A0B14; }
-  .stat-lbl { font-size: 11px; color: rgba(58,11,20,.45); text-transform: uppercase; letter-spacing: 0.1em; margin-top: 2px; }
+  .stat-val { font-family: var(--f-body); font-weight: 600; font-variant-numeric: tabular-nums; font-size: 1.05rem; color: #3A0B14; }
+  .stat-lbl { font-size: 10px; color: rgba(58,11,20,.45); text-transform: uppercase; letter-spacing: 0.1em; margin-top: 2px; }
 
   .stops-wrap { padding: 1.25rem 1.5rem; }
   .stop { border: 1px solid rgba(58,11,20,.13); border-radius: 16px; margin-bottom: 14px; background: #fff; overflow: hidden; animation: fadeUp 0.3s ease; box-shadow: 0 2px 8px rgba(58,11,20,.04); }
   .stop-inner { padding: 16px 16px 10px; }
   .stop-top { display: flex; gap: 12px; align-items: flex-start; }
-  .stop-emoji-wrap { width: 48px; height: 48px; border-radius: 11px; background: #BAD2E8; display: flex; align-items: center; justify-content: center; font-size: 1.4rem; flex-shrink: 0; }
+  .stop-emoji-wrap { width: 44px; height: 44px; border-radius: 11px; background: #BAD2E8; display: flex; align-items: center; justify-content: center; font-size: 1.25rem; flex-shrink: 0; }
   .stop-body { flex: 1; min-width: 0; }
   .stop-meta { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; }
-  .stop-time { font-size: 12px; font-weight: 600; color: #7A1E33; text-transform: uppercase; letter-spacing: 0.1em; }
-  .stop-type { font-size: 11px; color: rgba(58,11,20,.42); text-transform: uppercase; letter-spacing: 0.1em; }
+  .stop-time { font-size: 11px; font-weight: 600; color: #7A1E33; text-transform: uppercase; letter-spacing: 0.1em; }
+  .stop-type { font-size: 10px; color: rgba(58,11,20,.42); text-transform: uppercase; letter-spacing: 0.1em; }
   .stop-dot { width: 3px; height: 3px; border-radius: 50%; background: rgba(58,11,20,.18); }
-  .stop-name { font-family: var(--f-body); font-weight: 700; font-size: 23px; color: #3A0B14; margin-bottom: 5px; line-height: 1.2; }
-  .stop-hook { font-size: 15px; color: rgba(58,11,20,.55); line-height: 1.5; }
+  .stop-name { font-family: var(--f-body); font-weight: 700; font-size: 19px; color: #3A0B14; margin-bottom: 5px; line-height: 1.2; }
+  .stop-hook { font-size: 13px; color: rgba(58,11,20,.55); line-height: 1.45; }
   .stop-footer { display: flex; align-items: center; justify-content: space-between; padding: 10px 16px 12px; border-top: 1px solid rgba(58,11,20,.08); margin-top: 10px; min-height: 44px; }
   .stop-pills-row { display: flex; gap: 6px; flex-wrap: nowrap; overflow: hidden; flex: 1; min-width: 0; }
-  .stop-booking { font-size: 11px; color: rgba(58,11,20,.45); }
-  .why-fit { padding: 0 1.1rem 0.75rem; font-size: 12px; color: rgba(58,11,20,.45); line-height: 1.4; border-top: 1px solid rgba(58,11,20,.13); padding-top: 0.55rem; }
-  .transit { display: flex; align-items: center; gap: 8px; padding: 0 0.5rem; margin-bottom: 10px; color: rgba(58,11,20,.42); font-size: 12px; }
+  .stop-booking { font-size: 10px; color: rgba(58,11,20,.45); }
+  .why-fit { padding: 0 1.1rem 0.75rem; font-size: 11px; color: rgba(58,11,20,.45); line-height: 1.4; border-top: 1px solid rgba(58,11,20,.13); padding-top: 0.55rem; }
+  .transit { display: flex; align-items: center; gap: 8px; padding: 0 0.5rem; margin-bottom: 10px; color: rgba(58,11,20,.42); font-size: 11px; }
 
   .night-box { margin: 0 1.5rem 0.85rem; padding: 1.1rem; border-radius: 14px; background: #3A0B14; color: #ffffff; }
-  .night-box-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.1em; opacity: 0.5; margin-bottom: 0.4rem; }
-  .night-box-text { font-size: 15px; line-height: 1.5; opacity: 0.88; }
+  .night-box-label { font-size: 10px; text-transform: uppercase; letter-spacing: 0.1em; opacity: 0.5; margin-bottom: 0.4rem; }
+  .night-box-text { font-size: 13px; line-height: 1.45; opacity: 0.88; }
   .tip-box { margin: 0 1.5rem 0.85rem; padding: 1.1rem; border-radius: 14px; border: 1px solid rgba(58,11,20,.13); background: #fff; }
-  .tip-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.1em; color: rgba(58,11,20,.45); margin-bottom: 0.4rem; }
-  .tip-text { font-size: 15px; line-height: 1.5; color: #4a4438; }
+  .tip-label { font-size: 10px; text-transform: uppercase; letter-spacing: 0.1em; color: rgba(58,11,20,.45); margin-bottom: 0.4rem; }
+  .tip-text { font-size: 13px; line-height: 1.45; color: #4a4438; }
 
   .plan-card { background: transparent; border-top: 1px solid rgba(58,11,20,.13); border-radius: 0; padding: 16px 0; margin-bottom: 0; cursor: pointer; transition: all 0.15s; animation: fadeUp 0.3s ease; }
   .plan-card:hover { box-shadow: 0 4px 16px rgba(0,0,0,0.12); transform: translateY(-1px); }
@@ -1482,7 +1482,7 @@ function ResultScreen({ planId, planSource, result, times, ans, onRestart, onNew
     <div>
       <div className="result-hero">
         <div className="result-eyebrow">{readOnly ? "✦ Curated itinerary" : "✦ Your curated plan"}</div>
-        <GuideTitle text={result.title} size={28} min={16} tone="cream" style={{ marginBottom: "0.3rem" }} />
+        <GuideTitle text={result.title} size={23} min={15} tone="cream" style={{ marginBottom: "0.3rem" }} />
         <div className="result-tagline">{result.tagline}</div>
         {result._fewerStops && <div style={{ fontSize: 12, color: "rgba(58,11,20,.45)", marginTop: 4 }}>{result._fewerStops}</div>}
         <div className="result-meta">
@@ -1521,7 +1521,7 @@ function ResultScreen({ planId, planSource, result, times, ans, onRestart, onNew
           </div>
           <div role="tablist" aria-label="Plan layout" style={{ display: "flex", gap: 4, margin: "16px 22px 16px", padding: 4, borderRadius: 12, background: "#F1EDE4" }}>
             {[["cards", "Cards"], ["list", "List"]].map(([k, label]) => (
-              <button key={k} role="tab" aria-selected={planLayout === k} onClick={() => setPlanLayout(k)} style={{ flex: 1, minHeight: 36, border: "none", borderRadius: 9, background: planLayout === k ? "#3A0B14" : "transparent", color: planLayout === k ? "#BAD2E8" : "#3A0B14", fontFamily: "inherit", fontSize: 13, fontWeight: 700, cursor: "pointer" }}>{label}</button>
+              <button key={k} role="tab" aria-selected={planLayout === k} onClick={() => setPlanLayout(k)} style={{ flex: 1, minHeight: 36, border: "none", borderRadius: 9, background: planLayout === k ? "#3A0B14" : "transparent", color: planLayout === k ? "#BAD2E8" : "#3A0B14", fontFamily: "inherit", fontSize: 12, fontWeight: 700, cursor: "pointer" }}>{label}</button>
             ))}
           </div>
           {planLayout === "list" && (
@@ -1575,7 +1575,7 @@ function ResultScreen({ planId, planSource, result, times, ans, onRestart, onNew
                           </div>
                         </div>
                         <div style={{ padding: "12px 16px 6px" }}>
-                          <div className="stop-name" style={{ fontSize: 24 }}>{stop.name}</div>
+                          <div className="stop-name" style={{ fontSize: 19 }}>{stop.name}</div>
                           <div className="stop-hook">{stop.hook}</div>
                         </div>
                       </div>
@@ -1627,12 +1627,12 @@ function ResultScreen({ planId, planSource, result, times, ans, onRestart, onNew
           {result.extend_the_night && <div className="night-box"><div className="night-box-label">Extend the night</div><div className="night-box-text">{result.extend_the_night}</div></div>}
           {result.local_tip && <div className="tip-box"><div className="tip-label">Local tip</div><div className="tip-text">{result.local_tip}</div></div>}
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 9, padding: "20px 22px 0" }}>
-            {onSchedule && <button onClick={() => onSchedule(new Date().toISOString().slice(0, 10))} style={{ padding: 14, background: "#3A0B14", color: "#BAD2E8", border: "none", textAlign: "center", fontSize: 13.5, fontWeight: 600, cursor: "pointer" }}>Schedule this plan</button>}
-            {onShare && <button onClick={() => onShare({ kind: "plan", title: result.title || "Curated plan", payload: { plan: result, times } })} style={{ padding: 14, border: "1px solid #7A1E33", background: "none", color: "#7A1E33", textAlign: "center", fontSize: 13.5, fontWeight: 600, cursor: "pointer" }}>Share with friends</button>}
+            {onSchedule && <button onClick={() => onSchedule(new Date().toISOString().slice(0, 10))} style={{ padding: 14, background: "#3A0B14", color: "#BAD2E8", border: "none", textAlign: "center", fontSize: 12.5, fontWeight: 600, cursor: "pointer" }}>Schedule this plan</button>}
+            {onShare && <button onClick={() => onShare({ kind: "plan", title: result.title || "Curated plan", payload: { plan: result, times } })} style={{ padding: 14, border: "1px solid #7A1E33", background: "none", color: "#7A1E33", textAlign: "center", fontSize: 12.5, fontWeight: 600, cursor: "pointer" }}>Share with friends</button>}
           </div>
           <div style={{ padding: "9px 22px 0" }}>
-            {onRate && <button onClick={onRate} style={{ width: "100%", padding: 14, background: "none", border: "none", textAlign: "center", fontSize: 13, fontWeight: 600, color: "rgba(58,11,20,.5)", textDecoration: "underline", cursor: "pointer" }}>Rate this night</button>}
-            <button type="button" onClick={() => setFeedbackOpen(true)} style={{ width: "100%", padding: 14, marginTop: 4, border: "1px dashed rgba(58,11,20,.3)", borderRadius: 10, background: "none", textAlign: "center", fontSize: 13.5, fontWeight: 600, color: "#3A0B14", cursor: "pointer", fontFamily: "inherit" }}>Feedback on this plan</button>
+            {onRate && <button onClick={onRate} style={{ width: "100%", padding: 14, background: "none", border: "none", textAlign: "center", fontSize: 12, fontWeight: 600, color: "rgba(58,11,20,.5)", textDecoration: "underline", cursor: "pointer" }}>Rate this night</button>}
+            <button type="button" onClick={() => setFeedbackOpen(true)} style={{ width: "100%", padding: 14, marginTop: 4, border: "1px dashed rgba(58,11,20,.3)", borderRadius: 10, background: "none", textAlign: "center", fontSize: 12.5, fontWeight: 600, color: "#3A0B14", cursor: "pointer", fontFamily: "inherit" }}>Feedback on this plan</button>
             {feedbackOpen && <FeedbackSheet screen="plan" planId={planId} result={result} onClose={() => setFeedbackOpen(false)} />}
           </div>
         </div>
