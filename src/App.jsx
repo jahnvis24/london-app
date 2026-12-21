@@ -3048,6 +3048,20 @@ function PreferencesScreen({ preferences, setPreferences, user }) {
 function MeScreen({ user, preferences, setPreferences, isAdmin, onBadgeUpdate, adminBadge, onStartTour, onStartImportTour, onRetakeQuiz }) {
   // Export and delete go through api/gdpr.mjs; identity comes from the signed-in token.
   const [gdprBusy, setGdprBusy] = useState(false);
+  const [museInfo, setMuseInfo] = useState(null); // { key, endpoint, prompt } once fetched
+  const [museBusy, setMuseBusy] = useState(false);
+  async function connectMuse() {
+    if (museBusy) return;
+    if (museInfo) { setMuseInfo(null); return; } // tap again to close
+    setMuseBusy(true);
+    try {
+      const r = await fetch("/api/saved-tools", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ tool: "muse-key" }) });
+      const j = await r.json();
+      if (!r.ok) throw new Error(j.error || "Couldn't generate a key");
+      setMuseInfo(j);
+    } catch (e) { alert("Couldn't set up Muse: " + e.message); }
+    setMuseBusy(false);
+  }
   async function exportData() {
     if (gdprBusy) return;
     setGdprBusy(true);
@@ -3264,6 +3278,7 @@ function MeScreen({ user, preferences, setPreferences, isAdmin, onBadgeUpdate, a
           { icon: "sliders", label: "Taste preferences", action: () => setView("prefs") },
           { icon: "upload", label: gdprBusy ? "Preparing your export…" : "Export my data", action: exportData },
           { icon: "refresh", label: "Retake the personalisation quiz", action: onRetakeQuiz },
+          { icon: "link", label: museBusy ? "Setting up…" : (museInfo ? "Hide Muse connection" : "Connect via Muse (experimental)"), action: connectMuse },
           { icon: "map", label: "Take the tour", action: onStartTour },
           { icon: "trash", label: "Delete account", action: deleteAccount, fg: "#7A1E33" },
           ...(isAdmin ? [{ icon: "wrench", label: "Admin", hint: adminBadge > 0 ? `${adminBadge} pending` : "", action: () => setView("admin") }] : []),
@@ -3278,6 +3293,17 @@ function MeScreen({ user, preferences, setPreferences, isAdmin, onBadgeUpdate, a
           </button>
         ))}
       </div>
+      {museInfo && (
+        <div style={{ margin: "0 22px 22px", padding: "14px 16px", background: "#F1EDE4", borderRadius: 12 }}>
+          <div style={{ fontSize: 11, fontWeight: 600, letterSpacing: "0.1em", textTransform: "uppercase", color: "rgba(58,11,20,.35)", marginBottom: 8 }}>Experimental — may stop working without notice</div>
+          <div style={{ fontSize: 13, color: "#3A0B14", lineHeight: 1.5, marginBottom: 10 }}>1. Copy this prompt. 2. Open Muse. 3. Paste it in as a message.</div>
+          <div style={{ display: "flex", gap: 8, marginBottom: 10 }}>
+            <div style={{ flex: 1, fontSize: 12, color: "rgba(58,11,20,.7)", background: "#FAF7F2", borderRadius: 8, padding: "8px 10px", maxHeight: 120, overflowY: "auto" }}>{museInfo.prompt}</div>
+            <button onClick={() => { navigator.clipboard?.writeText(museInfo.prompt); }} style={{ flexShrink: 0, padding: "8px 12px", background: "#3A0B14", color: "#FAF7F2", border: "none", borderRadius: 8, fontSize: 12, fontWeight: 600, cursor: "pointer", alignSelf: "flex-start" }}>Copy</button>
+          </div>
+          <div style={{ fontSize: 11, color: "rgba(58,11,20,.45)" }}>This is a test of whether Muse will actually do this — not a finished feature yet.</div>
+        </div>
+      )}
       <div style={{ height: 40 }} />
       {viewFriend && <FriendProfile user={user} friend={viewFriend} onClose={() => setViewFriend(null)} />}
     </div>

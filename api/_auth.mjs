@@ -49,6 +49,31 @@ export function requireCron(req, res) {
 }
 
 /**
+ * Verifies a per-user integration key (e.g. the key a user pastes into Muse)
+ * instead of a Supabase session — these calls come from a third-party agent,
+ * not our own frontend, so there's no JWT to check. Returns { id } shaped like
+ * the user object requireUser returns, so callers can use it the same way.
+ */
+export async function requireApiKey(req, res) {
+  const header = req.headers.authorization || '';
+  const key = header.startsWith('Bearer ') ? header.slice(7) : null;
+  if (!key) {
+    res.status(401).json({ error: 'Missing API key' });
+    return null;
+  }
+  const { data, error } = await admin
+    .from('integration_keys')
+    .select('user_id, revoked_at')
+    .eq('key', key)
+    .maybeSingle();
+  if (error || !data || data.revoked_at) {
+    res.status(401).json({ error: 'Invalid or revoked API key' });
+    return null;
+  }
+  return { id: data.user_id };
+}
+
+/**
  * Locks /api/* to our own origins. Without this any site can call these
  * endpoints from a visitor's browser.
  */

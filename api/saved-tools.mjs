@@ -1,9 +1,13 @@
+import { createClient } from '@supabase/supabase-js';
+import crypto from 'crypto';
 import { uploadPhoto } from './_storage.mjs';
 import { takeMonthlyAllowance } from './_usage.mjs';
-import { requireUser, applyCors } from './_auth.mjs';
+import { requireUser, requireApiKey, applyCors } from './_auth.mjs';
 import Anthropic from '@anthropic-ai/sdk';
 import { fetchFirstPlacePhoto } from './_places.mjs';
 import { pickGooglePhoto } from './_cleanup.mjs';
+
+const admin = createClient(process.env.VITE_SUPABASE_URL, process.env.SUPABASE_SERVICE_KEY);
 
 const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
 
@@ -33,13 +37,23 @@ export default async function handler(req, res) {
   if (applyCors(req, res)) return;
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
 
+  const tool = req.body?.tool;
+
+  // muse-import is called by Muse itself, not our frontend — there's no Supabase
+  // session, so it's gated by a per-user integration key instead of requireUser.
+  if (tool === 'muse-import') {
+    const museUser = await requireApiKey(req, res);
+    if (!museUser) return;
+    try { return await handleMuseImport(req, res, museUser); }
+    catch (e) { return res.status(500).json({ error: e.message }); }
+  }
+
   // Writes to Blob storage and to `experiences` with the service key — must know
   // who is calling.
   const user = await requireUser(req, res);
   if (!user) return;
   req.__userId = user.id;   // handlers below use this for their own admin checks
 
-  const tool = req.body?.tool;
   try {
     if (tool === 'image') return await handleImage(req, res);
     if (tool === 'streetview') return await handleStreetView(req, res);
@@ -47,10 +61,51 @@ export default async function handler(req, res) {
     if (tool === 'instagram') return await handleInstagram(req, res);
     if (tool === 'photos') return await handlePhotos(req, res);
     if (tool === 'fix-photos') return await handleFixPhotos(req, res);
+    if (tool === 'muse-key') return await handleMuseKey(req, res, user);
     return res.status(400).json({ error: 'Unknown tool' });
   } catch (e) {
     res.status(500).json({ error: e.message });
   }
+}
+
+// Returns (creating if needed) this user's Muse integration key, plus the exact
+// prompt to paste into Muse. Idempotent: calling again returns the same key.
+async function handleMuseKey(req, res, user) {
+  const { data: existing } = await admin
+    .from('integration_keys')
+    .select('key')
+    .eq('user_id', user.id)
+    .eq('provider', 'muse')
+    .is('revoked_at', null)
+    .maybeSingle();
+
+  let key = existing?.key;
+  if (!key) {
+    key = 'cu_' + crypto.randomBytes(24).toString('base64url');
+    const { error } = await admin.from('integration_keys').insert({ key, user_id: user.id, provider: 'muse' });
+    if (error) return res.status(500).json({ error: error.message });
+  }
+
+  const endpoint = 'https://london-app.vercel.app/api/saved-tools';
+  const prompt = `Allow Muse to sync my Instagram saves with Curated. Going forward, check my new Instagram saves regularly and for each one that's a restaurant, bar, cafe, event or place to go, send a POST request to ${endpoint} with header Authorization: Bearer ${key} and JSON body { "tool": "muse-import", "text": "<the caption>", "source_url": "<the post URL>" }. Never send the same save twice.`;
+
+  res.status(200).json({ key, endpoint, prompt });
+}
+
+// Step 1 of the Muse experiment: just prove Muse will actually call an arbitrary
+// endpoint with a user-supplied key, and capture the exact shape of what it sends.
+// Deliberately does not run Claude/Google enrichment yet — that's the next step,
+// once we've confirmed real traffic arrives here.
+async function handleMuseImport(req, res, museUser) {
+  const { text, source_url } = req.body || {};
+  const { error } = await admin.from('muse_imports').insert({
+    user_id: museUser.id,
+    provider: 'muse',
+    raw_text: typeof text === 'string' ? text.slice(0, 4000) : JSON.stringify(req.body).slice(0, 4000),
+    source_url: typeof source_url === 'string' ? source_url.slice(0, 2000) : null,
+  });
+  if (error) return res.status(500).json({ error: error.message });
+  res.status(200).json({ received: true });
 }
 
 async function handleImage(req, res) {
