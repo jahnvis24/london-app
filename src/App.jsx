@@ -570,6 +570,24 @@ const styles = `
   @media (prefers-reduced-motion: reduce) {
     .shape-circle, .inner-oval, .inner-starburst, .inner-star4 { animation: none; }
   }
+  /* "Reading" popup while a screenshot/link is parsed */
+  @keyframes rpIn { from{opacity:0;transform:translateY(12px) scale(.96)} to{opacity:1;transform:none} }
+  @keyframes rpFade { from{opacity:0} to{opacity:1} }
+  @keyframes rpScan { from{top:-30px} to{top:100%} }
+  @keyframes rpDot { 50%{opacity:1} }
+  @keyframes rpFill { from{transform:scaleX(0)} to{transform:scaleX(1)} }
+  .rp-dim { animation: rpFade .25s ease both; }
+  .rp-card { animation: rpIn .35s cubic-bezier(.2,1.2,.4,1) both; }
+  .rp-scan { position:absolute; left:0; right:0; height:30px; background:linear-gradient(rgba(186,210,232,0),rgba(186,210,232,.6)); border-bottom:2px solid #BAD2E8; animation: rpScan 2s ease-in-out infinite; }
+  .rp-dots span { opacity:.2; animation: rpDot 1.2s infinite; }
+  .rp-dots span:nth-child(2) { animation-delay:.2s } .rp-dots span:nth-child(3) { animation-delay:.4s }
+  .rp-seg-active::after { content:""; position:absolute; inset:0; background:#BAD2E8; transform-origin:left; animation: rpFill 2.4s ease-out infinite; }
+  @media (prefers-reduced-motion: reduce) {
+    .rp-dim, .rp-card { animation: none; }
+    .rp-scan { animation: none; top: 45%; }
+    .rp-dots span { animation: none; opacity: 1; }
+    .rp-seg-active::after { animation: none; transform: scaleX(.5); }
+  }
   @keyframes fadeUp { from{opacity:0;transform:translateY(16px)} to{opacity:1;transform:translateY(0)} }
   @keyframes fadeIn { from{opacity:0} to{opacity:1} }
   @keyframes popIn { from{opacity:0;transform:scale(0.7)} to{opacity:1;transform:scale(1)} }
@@ -4214,6 +4232,10 @@ function SavedScreen({ user, onOpenSaves, onBuildPlan, onShare, onBarCrawl, open
   const [textInput, setTextInput] = useState("");
   const [parsing, setParsing] = useState(false);
   const [parseStatus, setParseStatus] = useState("");
+  // Reading popup: thumbnail of the screenshot being read + "2 of 5" counter.
+  const [parseThumb, setParseThumb] = useState(null);
+  const [parseCount, setParseCount] = useState(null); // { n, total }
+  const [parseKind, setParseKind] = useState(null);
   const [error, setError] = useState(null);
   const [preview, setPreview] = useState([]); // normalized venue drafts awaiting save
   const [saving, setSaving] = useState(false);
@@ -4624,6 +4646,8 @@ If multiple distinct venues are present, return a JSON array of such objects.`;
     // abort the whole batch (supports 50+ uploads).
     for (const file of files) {
       n++;
+      setParseCount({ n, total: files.length });
+      try { const u = URL.createObjectURL(file); setParseThumb(prev => { if (prev) URL.revokeObjectURL(prev); return u; }); } catch { /* no thumbnail */ }
       setParseStatus("Reading image...");
       try {
         const { base64, mediaType } = await fileToDownscaledBase64(file);
@@ -4730,6 +4754,8 @@ If multiple distinct venues are present, return a JSON array of such objects.`;
     ensureNotifyPermission();
     const mt = typeArg || mediaType;
     setParsing(true); setError(null);
+    setParseKind(mt); setParseCount(null);
+    setParseThumb(prev => { if (prev) URL.revokeObjectURL(prev); return null; });
     try {
       let drafts = [];
       if (mt === "screenshot") {
@@ -5185,37 +5211,6 @@ If multiple distinct venues are present, return a JSON array of such objects.`;
 
                 {error && <div className="err" style={{ marginTop: 4 }}>{error}</div>}
 
-                {/* Step-by-step loading overlay */}
-                {parsing && (
-                  <div style={{ marginTop: 18, padding: "20px 18px", background: "#fff", borderRadius: 16, border: "1px solid rgba(58,11,20,.08)" }}>
-                    {[
-                      { key: "read", label: "Reading your screenshot..." },
-                      { key: "spot", label: "Spotting the place name..." },
-                      { key: "google", label: "Looking it up on Google Places..." },
-                      { key: "photo", label: "Pulling photos, hours and price..." },
-                    ].map((step, i) => {
-                      const status = parseStatus || "";
-                      const currentIdx = [/reading/i, /extract|venue/i, /google/i, /photo|fetching/i].findIndex(rx => rx.test(status));
-                      const done = i < currentIdx;
-                      const active = i === currentIdx;
-                      return (
-                        <div key={step.key} style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: i < 3 ? 12 : 0, opacity: done || active ? 1 : 0.3 }}>
-                          {done ? (
-                            <span style={{ color: "#7A7A45", fontSize: 16, width: 20, textAlign: "center" }}>✓</span>
-                          ) : active ? (
-                            <span style={{ width: 20, height: 20, display: "flex", alignItems: "center", justifyContent: "center" }}>
-                              <span style={{ width: 14, height: 14, border: "2px solid rgba(58,11,20,.15)", borderTopColor: "#7A7A45", borderRadius: "50%", animation: "spin .7s linear infinite", display: "block" }} />
-                            </span>
-                          ) : (
-                            <span style={{ width: 20, textAlign: "center", color: "rgba(58,11,20,.2)", fontSize: 13 }}>○</span>
-                          )}
-                          <span style={{ fontSize: 15, fontWeight: done || active ? 500 : 400, color: done ? "#7A7A45" : active ? "#3A0B14" : "rgba(58,11,20,.35)" }}>{step.label}</span>
-                        </div>
-                      );
-                    })}
-                    <button onClick={() => { setBgParsing(true); setCaptureOpen(false); }} style={{ width: "100%", marginTop: 14, padding: "12px", background: "none", border: "1px solid rgba(58,11,20,.14)", borderRadius: 10, fontSize: 15, fontWeight: 500, color: "rgba(58,11,20,.5)", cursor: "pointer" }}>Continue browsing — we'll notify you</button>
-                  </div>
-                )}
               </div>
             ) : (
               <>
@@ -5279,6 +5274,43 @@ If multiple distinct venues are present, return a JSON array of such objects.`;
         </div>
       )}
 
+      {/* Reading popup: centred black cherry card over the dimmed page while a
+          screenshot or link is being read. "Keep browsing" moves it to the background. */}
+      {!openFolder && captureOpen && parsing && (() => {
+        const isShot = parseKind === "screenshot";
+        const steps = ["Reading your screenshot", "Spotting the places", "Finding them on Google", "Pulling photos"];
+        const idx = Math.max(0, [/reading/i, /extract|venue/i, /google/i, /photo|fetching/i].findIndex(rx => rx.test(parseStatus || "")));
+        const label = isShot ? steps[idx] : ((parseStatus || "Working").replace(/\.+$|…$/, "") || "Working");
+        return (
+          <div className="rp-dim" style={{ position: "fixed", inset: 0, zIndex: 1500, background: "rgba(58,11,20,.45)", backdropFilter: "blur(3px)", WebkitBackdropFilter: "blur(3px)", display: "flex", alignItems: "center", justifyContent: "center", padding: 24 }}>
+            <div className="rp-card" role="status" aria-live="polite" style={{ width: "100%", maxWidth: 320, background: "#3A0B14", borderRadius: 24, padding: "26px 22px 18px", textAlign: "center", color: "#BAD2E8", boxShadow: "0 20px 50px rgba(0,0,0,.35)" }}>
+              <div style={{ width: 100, height: 156, margin: "0 auto", borderRadius: 12, background: "#FAF7F2", position: "relative", overflow: "hidden", border: "2px solid rgba(186,210,232,.5)" }}>
+                {parseThumb ? (
+                  <img src={parseThumb} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
+                ) : (
+                  <div style={{ padding: "12px 9px" }}>
+                    {[70, 100, 55, 100, 100, 55, 100, 80].map((w, i) => <div key={i} style={{ width: `${w}%`, height: i === 0 ? 8 : 6, borderRadius: 3, background: i === 0 ? "#3A0B14" : "#D9D2C6", marginBottom: 8 }} />)}
+                  </div>
+                )}
+                <div className="rp-scan" />
+              </div>
+              <div style={{ ...TY.title, fontSize: 16, lineHeight: 1.3, color: "#BAD2E8", marginTop: 18 }}>
+                {label}<span className="rp-dots" aria-hidden="true"><span>.</span><span>.</span><span>.</span></span>
+              </div>
+              {parseCount && parseCount.total > 1 && (
+                <div style={{ fontSize: 12, color: "rgba(186,210,232,.65)", marginTop: 6 }}>Screenshot {parseCount.n} of {parseCount.total}</div>
+              )}
+              <div style={{ display: "flex", gap: 5, marginTop: 16 }}>
+                {(isShot ? steps : [0]).map((_, i) => (
+                  <i key={i} className={(!isShot || i === idx) ? "rp-seg-active" : ""} style={{ flex: 1, height: 3, borderRadius: 3, position: "relative", overflow: "hidden", background: isShot && i < idx ? "#BAD2E8" : "rgba(186,210,232,.2)" }} />
+                ))}
+              </div>
+              <button onClick={() => { setBgParsing(true); setCaptureOpen(false); }} style={{ marginTop: 16, border: "none", background: "none", fontSize: 13, color: "rgba(186,210,232,.7)", textDecoration: "underline", cursor: "pointer", padding: 6 }}>Keep browsing — we'll let you know</button>
+            </div>
+          </div>
+        );
+      })()}
+
       {preview.length > 0 && (
         <div style={{ position: "fixed", inset: 0, zIndex: 1200, background: "#FAF7F2", overflowY: "auto", animation: "screenIn .32s cubic-bezier(.2,.9,.3,1)" }}>
           <div style={{ position: "sticky", top: 0, zIndex: 10, background: "#FAF7F2", padding: "14px 22px", display: "flex", alignItems: "center", justifyContent: "space-between", borderBottom: "1px solid rgba(58,11,20,.1)" }}>
@@ -5291,7 +5323,7 @@ If multiple distinct venues are present, return a JSON array of such objects.`;
               const cat = (v.category || "experience").toLowerCase();
               const photoSrc = v.photo_url || v._previewImage;
               return (
-                <div key={i} onClick={() => setDetailSpot(v)} style={{ marginBottom: 18, background: "#fff", borderRadius: 14, border: "1px solid rgba(58,11,20,.1)", overflow: "hidden", boxShadow: "0 2px 8px rgba(58,11,20,.08)", cursor: "pointer" }}>
+                <div key={i} onClick={() => setDetailSpot(v)} style={{ marginBottom: 18, background: "#fff", borderRadius: 14, border: "1px solid rgba(58,11,20,.22)", overflow: "hidden", boxShadow: "0 2px 8px rgba(58,11,20,.08)", cursor: "pointer" }}>
                   <div style={{ position: "relative", height: 200, background: "#F1EDE4" }}>
                     {photoSrc
                       ? <img src={photoSrc} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
