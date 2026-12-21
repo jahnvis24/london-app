@@ -5253,7 +5253,7 @@ If multiple distinct venues are present, return a JSON array of such objects.`;
         <div style={{ position: "fixed", inset: 0, zIndex: 1200, background: "#FAF7F2", overflowY: "auto", animation: "screenIn .32s cubic-bezier(.2,.9,.3,1)" }}>
           <div style={{ position: "sticky", top: 0, zIndex: 10, background: "#FAF7F2", padding: "14px 22px", display: "flex", alignItems: "center", justifyContent: "space-between", borderBottom: "1px solid rgba(58,11,20,.1)" }}>
             <button onClick={() => setPreview([])} style={{ width: 36, height: 36, border: "1px solid rgba(58,11,20,.18)", background: "none", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 18, cursor: "pointer" }}>←</button>
-            <div style={{ ...TY.section, fontSize: 22 }}>{preview.length} spot{preview.length !== 1 ? "s" : ""} found</div>
+            <div style={{ ...TY.section, fontSize: 18 }}>{preview.length} spot{preview.length !== 1 ? "s" : ""} found</div>
             <div style={{ width: 36 }} />
           </div>
           <div style={{ padding: "18px 22px 120px" }}>
@@ -5261,7 +5261,7 @@ If multiple distinct venues are present, return a JSON array of such objects.`;
               const cat = (v.category || "experience").toLowerCase();
               const photoSrc = v.photo_url || v._previewImage;
               return (
-                <div key={i} onClick={() => setDetailSpot(v)} style={{ marginBottom: 18, background: "#fff", borderRadius: 14, border: "1px solid rgba(58,11,20,.1)", overflow: "hidden", boxShadow: "0 2px 8px rgba(58,11,20,.04)", cursor: "pointer" }}>
+                <div key={i} onClick={() => setDetailSpot(v)} style={{ marginBottom: 18, background: "#fff", borderRadius: 14, border: "1px solid rgba(58,11,20,.16)", overflow: "hidden", boxShadow: "0 4px 16px rgba(58,11,20,.16)", cursor: "pointer" }}>
                   <div style={{ position: "relative", height: 200, background: "#F1EDE4" }}>
                     {photoSrc
                       ? <img src={photoSrc} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
@@ -5270,7 +5270,7 @@ If multiple distinct venues are present, return a JSON array of such objects.`;
                     <button onClick={(e) => { e.stopPropagation(); removeDraft(i); }} style={{ position: "absolute", top: 12, right: 12, width: 32, height: 32, borderRadius: "50%", border: "none", background: "rgba(58,11,20,.35)", backdropFilter: "blur(8px)", color: "#FAF7F2", fontSize: 17, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}>×</button>
                     {v._dup && <div style={{ position: "absolute", top: 12, left: 12, padding: "4px 10px", borderRadius: 8, background: "#7A1E33", color: "#fff", fontSize: 11, fontWeight: 600 }}>Already saved</div>}
                     <div style={{ position: "absolute", left: 16, right: 16, bottom: 14 }}>
-                      <VenueName style={{ ...TY.venue, fontSize: 26, lineHeight: 1, color: "#FAF7F2" }}>{v.name}</VenueName>
+                      <VenueName style={{ ...TY.venue, fontSize: 22, lineHeight: 1, color: "#FAF7F2" }}>{v.name}</VenueName>
                     </div>
                   </div>
                   <div style={{ padding: "14px 16px" }}>
@@ -5281,7 +5281,7 @@ If multiple distinct venues are present, return a JSON array of such objects.`;
                       {v.google_rating && <><span style={{ color: "rgba(58,11,20,.2)" }}>·</span><span style={{ color: "#D4CFC4" }}>★</span> <span>{v.google_rating}</span></>}
                       {v._google_found && <><span style={{ color: "rgba(58,11,20,.2)" }}>·</span><span style={{ color: "#7A1E33" }}>✓</span></>}
                     </div>
-                    {v.comment && <div style={{ fontFamily: "'Manrope', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif", fontSize: 15, lineHeight: 1.45, color: "rgba(58,11,20,.5)", marginBottom: 10 }}>{v.comment}</div>}
+                    {v.comment && <div style={{ fontFamily: "'Manrope', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif", fontSize: 13, lineHeight: 1.45, color: "rgba(58,11,20,.5)", marginBottom: 10 }}>{v.comment}</div>}
                     {v.vibe_tags?.length > 0 && (
                       <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginBottom: 8 }}>
                         {sortTags(v.vibe_tags).slice(0, 4).map((t, j) => <Tag key={j}>{tagLabel(t)}</Tag>)}
