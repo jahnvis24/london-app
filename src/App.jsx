@@ -5207,7 +5207,7 @@ If multiple distinct venues are present, return a JSON array of such objects.`;
       <div style={{ padding: "0 22px" }}>
         <div style={{ fontFamily: "'Unbounded', sans-serif", fontWeight: 400, fontSize: 38, lineHeight: 1, letterSpacing: "-0.03em", color: "#3A0B14", marginBottom: 4 }}>Saves<span style={{ fontWeight: 900, color: "#BAD2E8" }}>.</span></div>
         <div style={{ fontSize: 11, fontWeight: 600, letterSpacing: "0.1em", textTransform: "uppercase", color: "rgba(58,11,20,.42)", marginBottom: 14 }}>{saves.length} spot{saves.length !== 1 ? "s" : ""} · {folderNames.length} list{folderNames.length !== 1 ? "s" : ""}</div>
-        <button onClick={() => setConnectionsOpen(true)} style={{ display: "inline-flex", alignItems: "center", gap: 8, padding: "9px 14px", marginBottom: 16, background: "#fff", border: "1px solid rgba(58,11,20,.13)", borderRadius: 999, cursor: "pointer" }}>
+        <button onClick={() => setConnectionsOpen(true)} style={{ display: "inline-flex", alignItems: "center", gap: 8, padding: "9px 14px", marginBottom: 16, background: "#BAD2E8", border: "none", borderRadius: 999, cursor: "pointer" }}>
           <LineIcon name="link" size={15} color="#3A0B14" />
           <span style={{ fontSize: 13, fontWeight: 600, color: "#3A0B14" }}>Connections</span>
         </button>
