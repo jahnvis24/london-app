@@ -50,6 +50,27 @@ if (typeof window !== "undefined" && !window.__apiAuthPatched) {
   };
 }
 
+// ── BROKEN PHOTOS ────────────────────────────────────────────
+// Any <img> that fails to load (dead storage link, Google hiccup) is swapped for a
+// soft branded placeholder instead of the browser's broken-image icon. One listener
+// in the capture phase covers every image in the app, including ones added later.
+if (typeof window !== "undefined" && !window.__imgFallbackPatched) {
+  window.__imgFallbackPatched = true;
+  const PLACEHOLDER = "data:image/svg+xml;utf8," + encodeURIComponent(
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice">` +
+    `<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#BAD2E8"/><stop offset="1" stop-color="#E9E4DA"/></linearGradient></defs>` +
+    `<rect width="400" height="300" fill="url(#g)"/>` +
+    `<path d="M200 112c-17 0-30 13-30 30 0 22 30 50 30 50s30-28 30-50c0-17-13-30-30-30zm0 41a11 11 0 1 1 0-22 11 11 0 0 1 0 22z" fill="#3A0B14" fill-opacity=".35"/></svg>`);
+  window.addEventListener("error", (e) => {
+    const img = e.target;
+    if (!(img instanceof HTMLImageElement) || img.dataset.fallback) return;
+    img.dataset.fallback = "1";
+    img.removeAttribute("srcset");
+    img.src = PLACEHOLDER;
+    if (!img.style.objectFit) img.style.objectFit = "cover";
+  }, true);
+}
+
 // ── ANALYTICS ────────────────────────────────────────────────
 let mpGenAttempt = 0, mpLastGenKey = null, mpLastPlanId = null, mpLastGenFailed = false;
 function track(event, properties = {}) {
@@ -1134,8 +1155,9 @@ function QuizScreen({ step, ans, times, setTimes, onToggle, onNext, onBack, onGe
 
   const isAreaStep = q?.id === "area";
 
+  // Bottom padding so the map and buttons clear the bottom nav.
   return (
-    <div>
+    <div style={{ paddingBottom: "calc(110px + env(safe-area-inset-bottom))" }}>
       <div style={{ padding: "1.5rem 1.5rem 0" }}>
         <div className="progress-label">{step < QUESTIONS.length ? `${step + 1} of ${QUESTIONS.length}` : "Almost done"}</div>
         <div className="progress-bg"><div className="progress-fill" style={{ width: `${progressPct}%` }} /></div>
@@ -3046,6 +3068,13 @@ function PreferencesScreen({ preferences, setPreferences, user }) {
 
 // Profile / settings hub — folds in "For me" (prefs) and Admin so they're off the nav bar.
 function MeScreen({ user, preferences, setPreferences, isAdmin, onBadgeUpdate, adminBadge, onStartTour, onStartImportTour, onRetakeQuiz }) {
+  // The friend code lives on the profile (set on People), not in the sign-in metadata.
+  const [friendCode, setFriendCode] = useState(user?.user_metadata?.friend_code || null);
+  useEffect(() => {
+    if (!user?.id) return;
+    supabase.from("profiles").select("friend_code").eq("id", user.id).maybeSingle()
+      .then(({ data }) => { if (data?.friend_code) setFriendCode(data.friend_code); });
+  }, [user?.id]);
   // Export and delete go through api/gdpr.mjs; identity comes from the signed-in token.
   const [gdprBusy, setGdprBusy] = useState(false);
   async function exportData() {
@@ -3209,7 +3238,7 @@ function MeScreen({ user, preferences, setPreferences, isAdmin, onBadgeUpdate, a
 
       {/* Header: code + name */}
       <div style={{ padding: "0 22px 20px" }}>
-        <div style={{ fontSize: 11, fontWeight: 600, letterSpacing: "0.1em", textTransform: "uppercase", color: "rgba(58,11,20,.42)", marginBottom: 4 }}>Code · {user?.user_metadata?.friend_code || "····"}</div>
+        <div style={{ fontSize: 11, fontWeight: 600, letterSpacing: "0.1em", textTransform: "uppercase", color: "rgba(58,11,20,.42)", marginBottom: 4 }}>Code · {friendCode || "····"}</div>
         <div style={{ fontFamily: "'Unbounded', sans-serif", fontWeight: 400, fontSize: (displayName || "").length > 10 ? 30 : 38, lineHeight: 1, letterSpacing: "-0.03em", color: "#3A0B14", overflowWrap: "anywhere" }}>{displayName}<span style={{ fontWeight: 900, color: "#BAD2E8" }}>.</span></div>
       </div>
 
@@ -6294,6 +6323,41 @@ function RatingPrompt({ plan, user, onDismiss, onSubmit }) {
 }
 
 // Full-screen sparkle loader for slower waits (plan generation, etc.).
+// Plan generation takes 45-90s and the server sends no progress, so the steps
+// advance on a timer. Same black cherry card as the screenshot reading popup.
+function PlanWaitCard({ barCrawl = false }) {
+  const steps = barCrawl
+    ? ["Reading your answers", "Finding bars that fit", "Checking opening hours", "Working out the walk"]
+    : ["Reading your taste", "Searching London spots", "Checking opening hours", "Working out the route"];
+  const [idx, setIdx] = useState(0);
+  useEffect(() => {
+    const at = [6000, 22000, 42000];
+    const ts = at.map((ms, i) => setTimeout(() => setIdx(i + 1), ms));
+    return () => ts.forEach(clearTimeout);
+  }, []);
+  return (
+    <div className="rp-dim" style={{ position: "fixed", inset: 0, zIndex: 2000, background: "rgba(58,11,20,.45)", backdropFilter: "blur(3px)", WebkitBackdropFilter: "blur(3px)", display: "flex", alignItems: "center", justifyContent: "center", padding: 24 }}>
+      <div className="rp-card" role="status" aria-live="polite" style={{ width: "100%", maxWidth: 320, background: "#3A0B14", borderRadius: 24, padding: "28px 22px 22px", textAlign: "center", color: "#BAD2E8", boxShadow: "0 20px 50px rgba(0,0,0,.35)" }}>
+        <div style={{ width: 132, height: 96, margin: "0 auto", borderRadius: 12, background: "#FAF7F2", position: "relative", overflow: "hidden", border: "2px solid rgba(186,210,232,.5)" }}>
+          <svg width="132" height="96" viewBox="0 0 132 96" style={{ display: "block" }} aria-hidden="true">
+            <path d="M0 30 C40 22 70 44 132 34 M0 66 C30 58 80 80 132 70 M40 0 C44 30 36 60 46 96 M92 0 C86 34 98 62 90 96" stroke="#D9D2C6" strokeWidth="5" fill="none" />
+            <path d="M22 72 L46 40 L78 58 L108 24" stroke="#3A0B14" strokeWidth="2.5" strokeDasharray="5 5" fill="none" />
+            {[[22, 72], [46, 40], [78, 58], [108, 24]].map(([x, y], i) => <circle key={i} cx={x} cy={y} r={i <= idx ? 6 : 4} fill={i <= idx ? "#3A0B14" : "#BAD2E8"} stroke="#FAF7F2" strokeWidth="2" style={{ transition: "all .4s" }} />)}
+          </svg>
+          <div className="rp-scan" />
+        </div>
+        <div style={{ ...TY.title, fontSize: 16, lineHeight: 1.3, color: "#BAD2E8", marginTop: 18 }}>
+          {steps[idx]}<span className="rp-dots" aria-hidden="true"><span>.</span><span>.</span><span>.</span></span>
+        </div>
+        <div style={{ fontSize: 12, color: "rgba(186,210,232,.65)", marginTop: 6 }}>{barCrawl ? "Building your bar crawl" : "Building your plan"} · usually about a minute</div>
+        <div style={{ display: "flex", gap: 5, marginTop: 16 }}>
+          {steps.map((_, i) => <i key={i} className={i === idx ? "rp-seg-active" : ""} style={{ flex: 1, height: 3, borderRadius: 3, position: "relative", overflow: "hidden", background: i < idx ? "#BAD2E8" : "rgba(186,210,232,.2)" }} />)}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function SparkleLoader({ label = "Curating…", brand = false }) {
   const sparkles = [
     { top: "20%", left: "18%", s: 22, d: 0 }, { top: "28%", left: "74%", s: 15, d: 0.5 },
@@ -7745,7 +7809,10 @@ export default function App() {
     let last = window.scrollY;
     const onScroll = () => {
       const y = window.scrollY;
-      if (y < 80 || y < last - 6) setFabTucked(false);
+      // Also tuck it at the very bottom, where it would sit on the last row.
+      const nearBottom = y > 80 && window.innerHeight + y > document.documentElement.scrollHeight - 140;
+      if (nearBottom) setFabTucked(true);
+      else if (y < 80 || y < last - 6) setFabTucked(false);
       else if (y > last + 6) setFabTucked(true);
       last = y;
     };
@@ -8406,7 +8473,7 @@ export default function App() {
         </div>
         {activeTab === "me" && <MeScreen user={user} preferences={preferences} setPreferences={setPreferences} isAdmin={isAdmin} onBadgeUpdate={setAdminBadge} adminBadge={adminBadge} onStartTour={() => setTourStep(0)} onRetakeQuiz={async () => { try { localStorage.removeItem("cl_onboarded_" + user.id); } catch {} try { await supabase.auth.updateUser({ data: { onboarded: false } }); } catch {} setOnboardDone(false); setActiveTab("saved"); window.scrollTo(0, 0); }} onStartImportTour={() => { setTourStep(-1); setActiveTab("saved"); setImportSignal(n => n + 1); }} />}
 
-        {!showQuiz && !showResult && !showViewingPlan && (
+        {!showQuiz && !showResult && !showViewingPlan && activeTab !== "me" && (
           <button className={`capture-fab${fabTucked ? " tucked" : ""}`} data-tour="save-fab" aria-label="Save a place"
             onClick={() => { setActiveTab("saved"); setQuizStep(-1); setViewingPlan(null); setCaptureSignal(n => n + 1); }}>
             +
@@ -8448,7 +8515,7 @@ export default function App() {
           setTimes({ start: "18:00", end: "23:30" });
           setBarCrawl(null); setActiveTab("home"); setQuizStep(QUESTIONS.length); setPendingGen(true);
         }} />}
-        {loading && <SparkleLoader label={ans._barCrawl ? "Curating your bar crawl…" : "Curating your plan…"} />}
+        {loading && <PlanWaitCard barCrawl={!!ans._barCrawl} />}
 
         {tourPrompt && tourStep < 0 && (
           <div style={{ position: "fixed", inset: 0, zIndex: 2900, background: "rgba(20,18,14,0.6)", display: "flex", alignItems: "center", justifyContent: "center", padding: 24, animation: "fadeIn .2s" }}>
