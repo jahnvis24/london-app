@@ -1,7 +1,7 @@
 // Social-media screenshot of a Curated guide or shared plan, framed in an iPhone on a
 // maroon 4:5 canvas (2160x2700), with the cuRATED. logo top right.
 //   node scripts/social-screenshot.mjs --guide xmas-markets-lights-2026 --out xmas-guide
-//   node scripts/social-screenshot.mjs --plan xmas-london --out xmas-itinerary
+//   node scripts/social-screenshot.mjs --plan xmas-london --out xmas-itinerary [--top 70]
 // Output goes to ~/Desktop/curated-social/<out>-iphone-4x5.png. See .claude/skills/social-screenshot.
 import { chromium, devices } from 'playwright';
 import { writeFileSync, existsSync, mkdtempSync } from 'node:fs';
@@ -10,6 +10,8 @@ import { join } from 'node:path';
 
 const arg = n => { const i = process.argv.indexOf('--' + n); return i > -1 ? process.argv[i + 1] : null; };
 const guide = arg('guide'), plan = arg('plan'), name = arg('out') || guide || plan;
+// --top <px>: extra space above the page, for long titles that would run under the logo.
+const top = Number(arg('top')) || 24;
 if (!guide && !plan) { console.error('Usage: --guide <slug> | --plan <id> [--out name]'); process.exit(1); }
 const url = 'https://london-app.vercel.app/' + (guide ? `?guide=${guide}` : `?plan=${plan}`);
 const tmp = mkdtempSync(join(tmpdir(), 'social-'));
@@ -27,7 +29,7 @@ await page.goto(url, { waitUntil: 'load' });
 await page.setViewportSize({ width: 470, height: 1018 });
 await page.waitForTimeout(6000);
 // Hide chrome (back/share buttons, tab bar, save buttons, plan buttons). Keep the cards.
-await page.addStyleTag({ content: 'button[aria-label="Back"], button[aria-label*="hare"], button[aria-label*="ink"], .tab-bar, .btn-outline, .stat-row, [role="tablist"][aria-label="Plan layout"], .result-tagline, .result-meta, .vibe-pills, .stop-footer { display:none !important; } .app { padding-top: 24px; }' });
+await page.addStyleTag({ content: 'button[aria-label="Back"], button[aria-label*="hare"], button[aria-label*="ink"], .tab-bar, .btn-outline, .stat-row, [role="tablist"][aria-label="Plan layout"], .result-tagline, .result-meta, .vibe-pills, .stop-footer { display:none !important; } .app { padding-top: ' + top + 'px; }' });
 await page.evaluate(() => {
   for (const el of document.querySelectorAll('button,a,[role="button"]')) {
     if (/^\s*\W{0,3}\s*(Saved|Save|Save all \d+ places|Save the other \d+|View on map|Copy to my plans|Sign in to copy|Send on WhatsApp|Close shared plan|Swap|Feedback)\s*$/i.test(el.textContent || '')) el.style.display = 'none';
