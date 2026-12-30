@@ -5656,6 +5656,11 @@ If multiple distinct venues are present, return a JSON array of such objects.`;
                           <div style={{ overflow: "hidden" }}><img src={photos[1]} alt="" style={ph} /></div>
                         </div>
                       );
+                      if (photos.length >= 4) return (
+                        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gridTemplateRows: "1fr 1fr", gap: 2, height: cardH }}>
+                          {photos.slice(0, 4).map((src, pi) => <div key={pi} style={{ overflow: "hidden" }}><img src={src} alt="" style={ph} /></div>)}
+                        </div>
+                      );
                       return (
                         <div style={{ display: "grid", gridTemplateColumns: "2fr 1fr", gridTemplateRows: "1fr 1fr", gap: 2, height: cardH }}>
                           <div style={{ gridRow: "span 2", position: "relative", overflow: "hidden" }}><img src={photos[0]} alt="" style={ph} /></div>
